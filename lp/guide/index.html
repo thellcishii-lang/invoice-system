@@ -54,6 +54,9 @@
   .gpin.on { opacity:1; transform:scale(1); }
   .gpin-cap { margin-top:10px; min-height:3.4em; font-size:.96rem; }
   .gpin-cap b { color:#ff7a1a; }
+.gpin-more { text-align:center; margin-top:12px; color:#ff7a1a; font-weight:700; font-size:.92rem; animation:gpinBounce 1.2s ease-in-out infinite; transition:opacity .3s; }
+.gpin-more.off { opacity:0; animation:none; }
+@keyframes gpinBounce { 0%,100% { transform:translateY(0); } 50% { transform:translateY(6px); } }
   .gloop { position:relative; border:1px solid var(--line); border-radius:10px; overflow:hidden; margin-top:8px; }
   .gloop img { width:100%; display:block; position:absolute; inset:0; opacity:0; transition:opacity .7s; }
   .gloop img:first-child { position:relative; }
@@ -127,6 +130,7 @@
       <div class="gpin" style="left:28%; top:76%">3</div>
     </div>
     <div class="gpin-cap"></div>
+    <div class="gpin-more">&#9660; 下へスクロール</div>
   </div>
 </div>
 <p>作ってから送るまでの流れは、こちらでも見られます（自動で流れます）。</p>
@@ -161,6 +165,7 @@
       <div class="gpin" style="left:87%; top:85%">3</div>
     </div>
     <div class="gpin-cap"></div>
+    <div class="gpin-more">&#9660; 下へスクロール</div>
   </div>
 </div>
 <p>変換の流れは、こちらでも見られます（自動で流れます）。</p>
@@ -199,6 +204,7 @@
       <div class="gpin" style="left:27%; top:79%">3</div>
     </div>
     <div class="gpin-cap"></div>
+    <div class="gpin-more">&#9660; 下へスクロール</div>
   </div>
 </div>
 <p>送信から履歴までの流れは、こちらでも見られます（自動で流れます）。</p>
@@ -264,6 +270,8 @@
       var step = Math.min(pins.length - 1, Math.floor(p * pins.length));
       pins.forEach(function(pin, i){ pin.classList.toggle('on', i <= step); });
       if(cap && texts[step]) cap.innerHTML = '<b>' + NUM[step] + '</b> ' + texts[step];
+      var more = scrub.querySelector('.gpin-more');
+      if(more) more.classList.toggle('off', step >= pins.length - 1);
     }
     var ticking = false;
     window.addEventListener('scroll', function(){ if(!ticking){ ticking = true; requestAnimationFrame(function(){ render(); ticking = false; }); } }, { passive: true });
