@@ -399,6 +399,18 @@ class DocumentsControllerTest < ActionDispatch::IntegrationTest
     assert_match "納期", response.body
   end
 
+  test "print shows three confirmation stamp boxes at the bottom" do
+    sign_in_as(users(:one))
+
+    get print_document_path(documents(:invoice_one))
+
+    assert_response :success
+    assert_match "stamp-boxes", response.body
+    assert_match "承認", response.body
+    assert_match "確認", response.body
+    assert_match "担当", response.body
+  end
+
   test "print reflects the tenant design settings (custom color, stripes, pattern)" do
     sign_in_as(users(:one))
     tenants(:one).update!(document_color: "#ff0000", document_striped: true, document_pattern: "dots")
@@ -498,6 +510,7 @@ class ConstructionPrintTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_match "御見積金額", response.body
     assert_match "内訳書", response.body
+    assert_match "stamp-boxes", response.body, "建築様式の内訳書にも確認印の枠が出る"
     assert_match "内装工事", response.body
     assert_match "その他", response.body
     assert_match "A4 landscape", response.body
