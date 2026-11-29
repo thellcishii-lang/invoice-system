@@ -118,25 +118,27 @@
 <p>既存の帳票は「複写」で下書きとして複製できます。定期的に同じ内容を発行する場合に便利です。</p>
 <h3>5.4 画面で見る帳票の作成</h3>
 <p>実際の画面で流れを見てみます。下へスクロールすると、見積書の編集画面に番号が出ます。</p>
-<div class="gpin-scrub" id="gpinScrub">
+<div class="gpin-scrub" data-texts="取引先を選びます（その場で新規追加もできます）|明細を入れます。品目マスターから選ぶと、単価・単位・原価が自動で入ります|原価単価も入れておくと、粗利がその場でわかります（原価は印刷されません）">
   <div class="gpin-stage">
     <div class="gpin-wrap">
       <img src="img/est-edit.jpg" alt="見積書の編集画面">
-      <div class="gpin" id="gpin0" style="left:46%; top:25%">1</div>
-      <div class="gpin" id="gpin1" style="left:75%; top:65%">2</div>
-      <div class="gpin" id="gpin2" style="left:28%; top:76%">3</div>
+      <div class="gpin" style="left:46%; top:25%">1</div>
+      <div class="gpin" style="left:75%; top:65%">2</div>
+      <div class="gpin" style="left:28%; top:76%">3</div>
     </div>
-    <div class="gpin-cap" id="gpinCap"><b>①</b> 取引先を選びます（その場で新規追加もできます）</div>
+    <div class="gpin-cap"></div>
   </div>
 </div>
 <p>作ってから送るまでの流れは、こちらでも見られます（自動で流れます）。</p>
-<div class="gloop" id="gloop">
+<div class="gloop-box" data-steps="見積書を作る|発行して、内容を確認する|印刷・メール送信の準備が整う">
+<div class="gloop">
   <img src="img/est-edit.jpg" alt="見積書を作る" class="on">
   <img src="img/est-show.jpg" alt="発行した見積書の詳細" loading="lazy">
   <img src="img/est-print.jpg" alt="印刷した見積書" loading="lazy">
 </div>
-<div class="gloop-bar"><i id="gloopFill"></i></div>
-<div class="gloop-step" id="gloopStep"><b>STEP 1</b> 見積書を作る</div>
+<div class="gloop-bar"><i></i></div>
+<div class="gloop-step"></div>
+</div>
 
 <hr>
 <h2>6. 帳票の変換と発注書</h2>
@@ -148,6 +150,29 @@
 <p>発注書には2つの種類があります。</p>
 <table><thead><tr><th>区分</th><th>内容</th></tr></thead><tbody><tr><td>受注</td><td>お客様から受ける発注。見積書からの変換で自動的にこの区分になります。印刷では立場が入れ替わり、宛先は自社、発行者はお客様になり、押印欄が付きます。</td></tr><tr><td>発注</td><td>業者・仕入先へ出す発注。印刷は通常の帳票と同じ形式です。納品書・請求書への変換はできません。</td></tr></tbody></table>
 <p>「見積を作る → お客様に内容を確認してもらう → その内容が丸ごと発注書になる」という流れで、言った・言わないの行き違いを防げます。</p>
+<h3>6.3 画面で見る変換</h3>
+<p>見積書の詳細画面から、そのまま変換できます。下へスクロールすると番号が出ます。</p>
+<div class="gpin-scrub" data-texts="「変換」のボタンで、見積がそのまま発注書・納品書・請求書になります|明細も原価・粗利も、そのまま引き継がれます|合計も自動で計算され、変換先の帳票が新しく作られます">
+  <div class="gpin-stage">
+    <div class="gpin-wrap">
+      <img src="img/conv-show.jpg" alt="見積書の詳細画面（変換ボタン）">
+      <div class="gpin" style="left:71%; top:24%">1</div>
+      <div class="gpin" style="left:82%; top:58%">2</div>
+      <div class="gpin" style="left:87%; top:85%">3</div>
+    </div>
+    <div class="gpin-cap"></div>
+  </div>
+</div>
+<p>変換の流れは、こちらでも見られます（自動で流れます）。</p>
+<div class="gloop-box" data-steps="見積書を用意する|詳細画面で「請求書に変換」を押す|内容そのままで、請求書ができます">
+<div class="gloop">
+  <img src="img/est-edit.jpg" alt="見積書を作る" class="on">
+  <img src="img/conv-show.jpg" alt="見積書の詳細から変換" loading="lazy">
+  <img src="img/conv-after.jpg" alt="変換できた請求書" loading="lazy">
+</div>
+<div class="gloop-bar"><i></i></div>
+<div class="gloop-step"></div>
+</div>
 <hr>
 <h2>7. テンプレート</h2>
 <ul><li></li><li></li></ul>
@@ -163,6 +188,29 @@
 <ul><li></li><li></li></ul>
 <h3>8.5 送信履歴</h3>
 <p>すべての送信は履歴に残ります（宛先、方法、成功／失敗、失敗理由）。履歴の画面から再送もできます。</p>
+<h3>8.6 画面で見る送信</h3>
+<p>送信の画面も見てみます。下へスクロールすると番号が出ます。</p>
+<div class="gpin-scrub" data-texts="送信方法を選びます（メール／FAX）|送信先を確認します（取引先のアドレスが入っています）|「送信する」で完了。送れなかった場合も履歴に残り、後から再送できます">
+  <div class="gpin-stage">
+    <div class="gpin-wrap">
+      <img src="img/send-form.jpg" alt="送信の画面">
+      <div class="gpin" style="left:24%; top:37%">1</div>
+      <div class="gpin" style="left:52%; top:50%">2</div>
+      <div class="gpin" style="left:27%; top:79%">3</div>
+    </div>
+    <div class="gpin-cap"></div>
+  </div>
+</div>
+<p>送信から履歴までの流れは、こちらでも見られます（自動で流れます）。</p>
+<div class="gloop-box" data-steps="詳細画面の「送信」から|宛先を確認して送信する|履歴に残ります（予約配信もここから）">
+<div class="gloop">
+  <img src="img/conv-show.jpg" alt="帳票の詳細画面" class="on">
+  <img src="img/send-form.jpg" alt="送信の画面" loading="lazy">
+  <img src="img/send-history.jpg" alt="送信履歴と予約配信" loading="lazy">
+</div>
+<div class="gloop-bar"><i></i></div>
+<div class="gloop-step"></div>
+</div>
 <hr>
 <h2>9. 入金管理とレポート</h2>
 <ul><li></li><li></li><li></li></ul>
@@ -203,42 +251,44 @@
 
 <script>
 (function(){
-  var scrub = document.getElementById('gpinScrub');
-  var pins = [0,1,2].map(function(i){ return document.getElementById('gpin'+i); });
-  var cap = document.getElementById('gpinCap');
-  var texts = [
-    '<b>①</b> 取引先を選びます（その場で新規追加もできます）',
-    '<b>②</b> 明細を入れます。品目マスターから選ぶと、単価・単位・原価が自動で入ります',
-    '<b>③</b> 原価単価も入れておくと、粗利がその場でわかります（原価は印刷されません）'
-  ];
-  function render(){
-    if(!scrub) return;
-    var r = scrub.getBoundingClientRect();
-    var total = r.height - window.innerHeight;
-    if(total <= 0) return;
-    var p = Math.max(0, Math.min(1, -r.top / total));
-    var step = Math.min(2, Math.floor(p * 3));
-    pins.forEach(function(pin, i){ if(pin) pin.classList.toggle('on', i <= step); });
-    if(cap) cap.innerHTML = texts[step];
-  }
-  var ticking = false;
-  window.addEventListener('scroll', function(){ if(!ticking){ ticking = true; requestAnimationFrame(function(){ render(); ticking = false; }); } }, { passive: true });
-  render();
-
-  var imgs = document.querySelectorAll('#gloop img');
-  var steps = ['<b>STEP 1</b> 見積書を作る', '<b>STEP 2</b> 発行して、内容を確認する', '<b>STEP 3</b> 印刷・メール送信の準備が整う'];
-  var fill = document.getElementById('gloopFill'), stepEl = document.getElementById('gloopStep');
-  var li = 0, DUR = 3000;
-  function cycle(){
-    fill.style.transition = 'none'; fill.style.width = '0';
-    requestAnimationFrame(function(){ requestAnimationFrame(function(){ fill.style.transition = 'width ' + DUR + 'ms linear'; fill.style.width = '100%'; }); });
-  }
-  if(imgs.length){ cycle(); setInterval(function(){
-    li = (li + 1) % imgs.length;
-    imgs.forEach(function(im, i){ im.classList.toggle('on', i === li); });
-    stepEl.innerHTML = steps[li];
-    cycle();
-  }, DUR); }
+  var NUM = ['\u2460','\u2461','\u2462'];
+  document.querySelectorAll('.gpin-scrub').forEach(function(scrub){
+    var pins = scrub.querySelectorAll('.gpin');
+    var cap = scrub.querySelector('.gpin-cap');
+    var texts = (scrub.dataset.texts || '').split('|');
+    function render(){
+      var r = scrub.getBoundingClientRect();
+      var total = r.height - window.innerHeight;
+      if(total <= 0) return;
+      var p = Math.max(0, Math.min(1, -r.top / total));
+      var step = Math.min(pins.length - 1, Math.floor(p * pins.length));
+      pins.forEach(function(pin, i){ pin.classList.toggle('on', i <= step); });
+      if(cap && texts[step]) cap.innerHTML = '<b>' + NUM[step] + '</b> ' + texts[step];
+    }
+    var ticking = false;
+    window.addEventListener('scroll', function(){ if(!ticking){ ticking = true; requestAnimationFrame(function(){ render(); ticking = false; }); } }, { passive: true });
+    render();
+  });
+  document.querySelectorAll('.gloop-box').forEach(function(box){
+    var imgs = box.querySelectorAll('.gloop img');
+    var steps = (box.dataset.steps || '').split('|');
+    var fill = box.querySelector('.gloop-bar i');
+    var stepEl = box.querySelector('.gloop-step');
+    var li = 0, DUR = 3000;
+    function show(){ if(stepEl && steps[li]) stepEl.innerHTML = '<b>STEP ' + (li + 1) + '</b> ' + steps[li]; }
+    function cycle(){
+      if(!fill) return;
+      fill.style.transition = 'none'; fill.style.width = '0';
+      requestAnimationFrame(function(){ requestAnimationFrame(function(){ fill.style.transition = 'width ' + DUR + 'ms linear'; fill.style.width = '100%'; }); });
+    }
+    if(!imgs.length) return;
+    show(); cycle();
+    setInterval(function(){
+      li = (li + 1) % imgs.length;
+      imgs.forEach(function(im, i){ im.classList.toggle('on', i === li); });
+      show(); cycle();
+    }, DUR);
+  });
 })();
 </script>
 </body>
