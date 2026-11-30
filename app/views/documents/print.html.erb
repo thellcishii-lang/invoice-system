@@ -146,6 +146,10 @@
         </tr>
       <% end %>
     <% end %>
+    <%# 1ページに収まる行数（11行）まで空行で埋めて、罫線の表をいつも同じ大きさにする %>
+    <% [ 11 - @document.document_lines.size, 0 ].max.times do %>
+      <tr class="blank-row"><td>&nbsp;</td><td></td><td></td><td></td><td></td><td></td></tr>
+    <% end %>
   </tbody>
 </table>
 </div>

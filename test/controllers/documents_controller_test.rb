@@ -399,6 +399,21 @@ class DocumentsControllerTest < ActionDispatch::IntegrationTest
     assert_match "納期", response.body
   end
 
+  test "print pads the items table with blank rows up to eleven lines" do
+    sign_in_as(users(:one))
+    tenant = tenants(:one)
+    estimate = tenant.documents.build(kind: "estimate", client: clients(:one),
+      issue_date: Date.new(2026, 11, 23), title: "空行のテスト")
+    estimate.document_lines.build(name: "外壁塗装", quantity: 1, unit: "式", unit_price: 100_000, tax_rate: "standard", position: 1)
+    estimate.document_lines.build(name: "足場組立", quantity: 1, unit: "式", unit_price: 50_000, tax_rate: "standard", position: 2)
+    estimate.save!
+
+    get print_document_path(estimate)
+
+    assert_response :success
+    assert_equal 9, response.body.scan('class="blank-row"').size
+  end
+
   test "text-only line saves without numbers, stays out of totals, and prints as a full-width row" do
     sign_in_as(users(:one))
     tenant = tenants(:one)
