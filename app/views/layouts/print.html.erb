@@ -14,6 +14,9 @@
       * { box-sizing: border-box; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
       body { font-family: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic", YuGothic, "Noto Sans JP", sans-serif; color: #000; font-size: 12px; line-height: 1.6; margin: 0; padding: 0; }
       .sheet { display: flex; flex-direction: column; width: 210mm; min-height: 297mm; padding: 12mm 15mm; margin: 0 auto; background: #fff; }
+      /* 明細が少ない帳票では明細表をページいっぱいに伸ばし、合計・備考・確認印を下端にそろえる */
+      .items-fill { flex: 1 0 auto; display: flex; flex-direction: column; }
+      .items-fill > table { flex: 1 0 auto; }
       @media screen {
         body { background: #d4d4d8; }
         .sheet { margin: 16px auto; box-shadow: 0 2px 14px rgba(0, 0, 0, 0.35); }
