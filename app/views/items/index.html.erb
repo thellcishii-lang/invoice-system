@@ -14,15 +14,18 @@
     <% if params[:q].present? %><%= link_to "クリア", items_path(category: params[:category]), class: "text-sm text-gray-600 hover:underline self-center" %><% end %>
   <% end %>
 
-  <div class="card p-4 mb-6">
+  <div class="card p-4 mb-6" data-controller="category-sort">
     <h2 class="font-bold text-lg mb-2">分類（全体像）</h2>
+    <p class="text-xs text-gray-500 mb-2">⠿ をドラッグすると、同じ階層の中で並び替えできます（建築様式の内訳書の並びにも反映されます）。</p>
     <div class="py-1.5 px-2 rounded-md <%= @selected.nil? ? "bg-blue-50" : "hover:bg-gray-50" %>">
       <%= link_to "すべて", items_path, class: "hover:underline #{@selected.nil? ? "font-bold text-blue-700" : "text-gray-800"}" %>
       <span class="text-xs text-gray-500"><%= @all_count %>件</span>
     </div>
-    <% (@children_by_parent[nil] || []).each do |root| %>
-      <%= render "category_node", category: root, depth: 0 %>
-    <% end %>
+    <div data-category-children="">
+      <% (@children_by_parent[nil] || []).each do |root| %>
+        <%= render "category_node", category: root, depth: 0 %>
+      <% end %>
+    </div>
     <div class="py-1.5 px-2 rounded-md <%= @selected == :none ? "bg-blue-50" : "hover:bg-gray-50" %>">
       <%= link_to "未分類", items_path(category: "none"), class: "hover:underline #{@selected == :none ? "font-bold text-blue-700" : "text-gray-800"}" %>
       <span class="text-xs text-gray-500"><%= @uncategorized_count %>件</span>

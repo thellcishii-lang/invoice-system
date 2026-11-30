@@ -71,6 +71,23 @@ class SitePhotosControllerTest < ActionDispatch::IntegrationTest
     assert_match "photo-report-grid cols-1", response.body
   end
 
+  test "photo report print breaks the page before a marked photo" do
+    post document_site_photos_path(@document), params: { images: [ png_upload ] }
+    first = @document.site_photos.last
+    post document_site_photos_path(@document), params: { images: [ png_upload ] }
+    second = @document.site_photos.last
+
+    get photo_report_print_document_path(@document),
+        params: { photo_ids: [ first.id, second.id ], page_break_ids: [ second.id ] }
+    assert_response :success
+    assert_equal 2, response.body.scan('class="photo-report-grid"').size
+    assert_match "break-before: page", response.body
+
+    get photo_report_print_document_path(@document), params: { photo_ids: [ first.id, second.id ] }
+    assert_response :success
+    assert_equal 1, response.body.scan('class="photo-report-grid"').size
+  end
+
   test "nothing is available while the option is off" do
     @tenant.update!(site_photos_enabled: false)
 

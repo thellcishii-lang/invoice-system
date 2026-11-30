@@ -25,6 +25,17 @@ class ItemCategory < ApplicationRecord
     code
   end
 
+  # 並び順（position）を root から自分まで並べたもの。内訳書などの並び替えに使う
+  def position_path
+    path = []
+    node = self
+    while node
+      path.unshift(node.position || 0)
+      node = node.parent
+    end
+    path
+  end
+
   validates :name, presence: true
   validate :parent_must_be_in_same_tenant
   validate :parent_must_not_create_a_cycle

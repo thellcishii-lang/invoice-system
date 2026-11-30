@@ -113,7 +113,9 @@ class DocumentsController < ApplicationController
   def construction_print
     lines = @document.document_lines.includes(item: { item_category: :parent })
     grouped = lines.group_by { |line| line.item&.item_category }
-    @groups = grouped.sort_by { |category, _| category ? [ 0, category.full_code ] : [ 1, "" ] }
+    @groups = grouped.sort_by { |category, _|
+      category ? [ 0, category.position_path.map { |p| "%06d" % p }.join("-"), category.full_code ] : [ 1, "", "" ]
+    }
     render layout: "print"
   end
 
@@ -140,6 +142,14 @@ class DocumentsController < ApplicationController
     ids = Array(params[:photo_ids]).map(&:to_i)
     selected = @document.site_photos.where(id: ids).includes(image_attachment: :blob)
     @photos = selected.sort_by { |photo| ids.index(photo.id) }
+    # 「ここから改ページ」が付いた写真の手前でグループを分ける（印刷時はグループ単位で改ページする）
+    break_ids = Array(params[:page_break_ids]).map(&:to_i)
+    @photo_groups = [ [] ]
+    @photos.each_with_index do |photo, index|
+      @photo_groups << [] if index > 0 && break_ids.include?(photo.id)
+      @photo_groups.last << photo
+    end
+    @photo_groups.reject!(&:empty?)
     @single_column = params[:layout] == "single"
     @report_date = Date.current
     render layout: "print"
@@ -186,7 +196,7 @@ class DocumentsController < ApplicationController
 
     def document_params
       params.expect(document: [ :kind, :client_id, :issue_date, :due_date, :title, :order_type, :notes, :internal_memo,
-        { document_lines_attributes: [ %i[ id item_id name quantity unit unit_price cost_unit_price tax_rate _destroy ] ] } ])
+        { document_lines_attributes: [ %i[ id item_id name quantity unit unit_price cost_unit_price tax_rate text_only _destroy ] ] } ])
     end
 
     # 一覧のフィルター（freee の絞り込み項目に相当するもの）

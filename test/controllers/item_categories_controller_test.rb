@@ -22,6 +22,29 @@ class ItemCategoriesControllerTest < ActionDispatch::IntegrationTest
     assert_equal "サービス ＞ 保守", child.path_name
   end
 
+  test "reorder rewrites sibling positions in the given order" do
+    sign_in_as(users(:one))
+    a = @tenant.item_categories.create!(name: "A工事", position: 0)
+    b = @tenant.item_categories.create!(name: "B工事", position: 1)
+    c = @tenant.item_categories.create!(name: "C工事", position: 2)
+
+    post reorder_item_categories_path, params: { parent_id: nil, ids: [ c.id, a.id, b.id ] }, as: :json
+
+    assert_response :success
+    assert_equal [ 0, 1, 2 ], [ c.reload.position, a.reload.position, b.reload.position ]
+  end
+
+  test "reorder rejects an incomplete sibling set" do
+    sign_in_as(users(:one))
+    a = @tenant.item_categories.create!(name: "A工事", position: 0)
+    @tenant.item_categories.create!(name: "B工事", position: 1)
+
+    post reorder_item_categories_path, params: { parent_id: nil, ids: [ a.id ] }, as: :json
+
+    assert_response :unprocessable_entity
+    assert_equal 0, a.reload.position
+  end
+
   test "rejects a cycle when a category is moved under its own child" do
     sign_in_as(users(:one))
     root = @tenant.item_categories.create!(name: "親")

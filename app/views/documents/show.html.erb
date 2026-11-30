@@ -78,6 +78,12 @@
     </thead>
     <tbody>
       <% @document.document_lines.each do |line| %>
+        <% if line.text_only? %>
+          <tr class="border-b border-gray-100 bg-gray-50">
+            <td class="py-2 pr-4" colspan="8"><%= line.name %></td>
+          </tr>
+          <% next %>
+        <% end %>
         <tr class="border-b border-gray-100">
           <td class="py-2 pr-4"><%= line.name %></td>
           <td class="py-2 pr-4 text-right"><%= format_quantity(line.quantity) %></td>

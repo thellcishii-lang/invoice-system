@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_30_090500) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_30_101000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -90,6 +90,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_30_090500) do
     t.datetime "updated_at", null: false
     t.integer "cost_unit_price", default: 0, null: false
     t.integer "cost_amount", default: 0, null: false
+    t.boolean "text_only", default: false, null: false
     t.index ["document_id"], name: "index_document_lines_on_document_id"
     t.index ["item_id"], name: "index_document_lines_on_item_id"
   end

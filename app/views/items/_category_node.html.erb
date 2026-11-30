@@ -1,6 +1,10 @@
 <% selected = (@selected == category.id) %>
-<div class="py-1.5 px-2 rounded-md <%= selected ? "bg-blue-50" : "hover:bg-gray-50" %>" style="margin-left: <%= depth * 1.5 %>rem">
+<div class="py-1.5 px-2 rounded-md <%= selected ? "bg-blue-50" : "hover:bg-gray-50" %>" style="margin-left: <%= depth * 1.5 %>rem"
+     data-category-node="<%= category.id %>"
+     data-action="dragstart->category-sort#dragStart dragover->category-sort#dragOver dragend->category-sort#dragEnd">
   <div class="flex items-center gap-2 flex-wrap">
+    <span class="cursor-grab text-gray-400 select-none" title="ドラッグで並び替え（同じ階層の中）"
+          data-action="mousedown->category-sort#armDrag mouseup->category-sort#disarmDrag">⠿</span>
     <span class="font-mono text-xs text-gray-500"><%= category.full_code %></span>
     <%= link_to category.name, items_path(category: category.id), class: "hover:underline #{selected ? "font-bold text-blue-700" : "text-gray-800"}" %>
     <span class="text-xs text-gray-500"><%= @total_counts[category.id].to_i %>件</span>
@@ -8,6 +12,11 @@
     <%= link_to "編集", edit_item_category_path(category), class: "text-xs text-gray-500 hover:underline" %>
   </div>
 </div>
-<% (@children_by_parent[category.id] || []).each do |child| %>
-  <%= render "category_node", category: child, depth: depth + 1 %>
+<% children = @children_by_parent[category.id] || [] %>
+<% if children.any? %>
+  <div data-category-children="<%= category.id %>">
+    <% children.each do |child| %>
+      <%= render "category_node", category: child, depth: depth + 1 %>
+    <% end %>
+  </div>
 <% end %>

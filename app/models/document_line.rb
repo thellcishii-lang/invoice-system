@@ -6,8 +6,11 @@ class DocumentLine < ApplicationRecord
   belongs_to :item, optional: true
 
   validates :name, presence: true
-  validates :quantity, numericality: { greater_than: 0 }
-  validates :unit_price, numericality: { only_integer: true, greater_than_or_equal_to: 0 }
+  validates :quantity, numericality: { greater_than: 0 }, unless: :text_only?
+  validates :unit_price, numericality: { only_integer: true, greater_than_or_equal_to: 0 }, unless: :text_only?
+
+  # 文字だけの行は見出し・注記用。数量・単価・原価は持たず、金額は常に0（合計に影響しない）
+  before_validation :zero_numbers_for_text_only, if: :text_only?
 
   before_save :calculate_amount
 
@@ -17,6 +20,12 @@ class DocumentLine < ApplicationRecord
   end
 
   private
+    def zero_numbers_for_text_only
+      self.quantity = 0
+      self.unit_price = 0
+      self.cost_unit_price = 0
+    end
+
     # 金額 = 数量 × 単価（端数処理はテナント設定に従う。税込表示なら税込金額）
     def calculate_amount
       rounding = document.tenant.tax_rounding

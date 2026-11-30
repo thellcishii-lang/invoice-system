@@ -120,13 +120,17 @@
       </thead>
       <tbody>
         <% lines.each do |line| %>
-          <tr>
-            <td><%= line.name %></td>
-            <td class="right"><%= format_quantity(line.quantity) %></td>
-            <td><%= line.unit %></td>
-            <td class="right"><%= number_with_delimiter(line.unit_price) %>円</td>
-            <td class="right"><%= number_with_delimiter(line.amount) %>円</td>
-          </tr>
+          <% if line.text_only? %>
+            <tr><td colspan="5"><%= line.name %></td></tr>
+          <% else %>
+            <tr>
+              <td><%= line.name %></td>
+              <td class="right"><%= format_quantity(line.quantity) %></td>
+              <td><%= line.unit %></td>
+              <td class="right"><%= number_with_delimiter(line.unit_price) %>円</td>
+              <td class="right"><%= number_with_delimiter(line.amount) %>円</td>
+            </tr>
+          <% end %>
         <% end %>
       </tbody>
     </table>

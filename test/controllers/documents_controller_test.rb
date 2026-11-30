@@ -399,6 +399,26 @@ class DocumentsControllerTest < ActionDispatch::IntegrationTest
     assert_match "納期", response.body
   end
 
+  test "text-only line saves without numbers, stays out of totals, and prints as a full-width row" do
+    sign_in_as(users(:one))
+    tenant = tenants(:one)
+    estimate = tenant.documents.build(kind: "estimate", client: clients(:one),
+      issue_date: Date.new(2026, 11, 23), title: "文字行のテスト")
+    estimate.document_lines.build(name: "外壁塗装", quantity: 1, unit: "式", unit_price: 100_000, tax_rate: "standard", position: 1)
+    estimate.document_lines.build(name: "【下地処理について】", text_only: true, position: 2)
+    estimate.save!
+    estimate.recalculate_totals!
+
+    text_line = estimate.document_lines.detect(&:text_only?)
+    assert_equal 0, text_line.amount
+    assert_equal 100_000, estimate.reload.subtotal
+
+    get print_document_path(estimate)
+    assert_response :success
+    assert_match 'colspan="6"', response.body
+    assert_match "【下地処理について】", response.body
+  end
+
   test "print shows three confirmation stamp boxes at the bottom" do
     sign_in_as(users(:one))
 
@@ -516,6 +536,27 @@ class ConstructionPrintTest < ActionDispatch::IntegrationTest
     assert_match "内装工事", response.body
     assert_match "その他", response.body
     assert_match "A4 landscape", response.body
+  end
+
+  test "construction print orders categories by position, not by code" do
+    sign_in_as(users(:one))
+    tenant = tenants(:one)
+    # コード順では先になる分類を、並び順（position）では後にする
+    first_by_code = tenant.item_categories.create!(name: "仮設工事", position: 5)
+    second_by_code = tenant.item_categories.create!(name: "解体工事", position: 1)
+    item_a = tenant.items.create!(name: "足場", item_category: first_by_code)
+    item_b = tenant.items.create!(name: "解体", item_category: second_by_code)
+    estimate = tenant.documents.build(kind: "estimate", client: clients(:one),
+      issue_date: Date.new(2026, 11, 23), title: "並び順のテスト")
+    estimate.document_lines.build(item: item_a, name: "足場", quantity: 1, unit_price: 1000, tax_rate: "standard", position: 1)
+    estimate.document_lines.build(item: item_b, name: "解体", quantity: 1, unit_price: 2000, tax_rate: "standard", position: 2)
+    estimate.save!
+
+    get construction_print_document_path(estimate)
+
+    assert_response :success
+    assert response.body.index("解体工事") < response.body.index("仮設工事"),
+      "内訳書は並び順（position）の昇順で出る"
   end
 
   test "estimate page offers the construction print for construction tenants" do

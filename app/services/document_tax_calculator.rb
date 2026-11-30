@@ -28,7 +28,8 @@ class DocumentTaxCalculator
 
   def initialize(tenant:, lines:)
     @tenant = tenant
-    @lines = lines
+    # 文字だけの行は金額を持たないので集計から除く（税率内訳に0円の区分を作らない）
+    @lines = lines.reject { |line| line.respond_to?(:text_only?) && line.text_only? }
   end
 
   def call

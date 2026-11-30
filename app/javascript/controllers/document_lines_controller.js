@@ -7,6 +7,64 @@ export default class extends Controller {
 
   connect() {
     this.restripe()
+    this.syncTextOnly()
+  }
+
+  // --- 明細行のドラッグ並び替え（保存時にフォームの並び順で position が付け直される） ---
+  armDrag(event) {
+    const row = event.target.closest("[data-line-row]")
+    if (row) row.draggable = true
+  }
+
+  disarmDrag(event) {
+    if (this.draggingRow) return
+    const row = event.target.closest("[data-line-row]")
+    if (row) row.draggable = false
+  }
+
+  dragStart(event) {
+    const row = event.target.closest("[data-line-row]")
+    if (!row || !row.draggable) return
+    this.draggingRow = row
+    event.dataTransfer.effectAllowed = "move"
+    try { event.dataTransfer.setData("text/plain", "") } catch (e) { /* 一部ブラウザ向け */ }
+  }
+
+  dragOver(event) {
+    if (!this.draggingRow) return
+    event.preventDefault()
+    const row = event.target.closest("[data-line-row]")
+    if (!row || row === this.draggingRow || row.style.display === "none") return
+    const rect = row.getBoundingClientRect()
+    if (event.clientY - rect.top > rect.height / 2) row.after(this.draggingRow)
+    else row.before(this.draggingRow)
+  }
+
+  dragEnd(event) {
+    const row = event.target.closest("[data-line-row]")
+    if (row) row.draggable = false
+    this.draggingRow = null
+    this.restripe()
+  }
+
+  // --- 文字だけの行（数量・単価などの入力欄を隠して無効化する） ---
+  toggleTextOnly(event) {
+    const row = event.target.closest("[data-line-row]")
+    if (row) this.applyTextOnly(row, event.target.checked)
+  }
+
+  syncTextOnly() {
+    this.element.querySelectorAll("[data-line-row]").forEach((row) => {
+      const checkbox = row.querySelector("input[type='checkbox'][name$='[text_only]']")
+      if (checkbox) this.applyTextOnly(row, checkbox.checked)
+    })
+  }
+
+  applyTextOnly(row, on) {
+    row.querySelectorAll(".line-num").forEach((el) => {
+      el.style.display = on ? "none" : ""
+      el.querySelectorAll("input, select").forEach((input) => { input.disabled = on })
+    })
   }
 
   // 表示中の明細行を交互に色分けする（削除で隠れた行は数えない）

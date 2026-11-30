@@ -29,6 +29,10 @@
               <input type="checkbox" name="photo_ids[]" value="<%= photo.id %>" checked class="sp-pick-check">
               <span class="truncate"><%= photo.title.presence || photo.comment.presence || "（見出しなし）" %></span>
             </span>
+            <span class="flex items-center gap-1 text-[11px] text-gray-500">
+              <input type="checkbox" name="page_break_ids[]" value="<%= photo.id %>">
+              ここから改ページ
+            </span>
           </label>
         <% end %>
       </div>

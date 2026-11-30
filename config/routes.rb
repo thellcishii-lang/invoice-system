@@ -33,7 +33,9 @@ Rails.application.routes.draw do
   resources :clients
   resources :units, only: %i[ create ]
   resources :items
-  resources :item_categories, only: %i[ new create edit update destroy ]
+  resources :item_categories, only: %i[ new create edit update destroy ] do
+    collection { post :reorder }
+  end
   resources :documents do
     member do
       get :print

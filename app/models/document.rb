@@ -273,7 +273,7 @@ class Document < ApplicationRecord
     document_lines.each do |line|
       converted.document_lines.build(
         item: line.item, name: line.name, quantity: line.quantity, unit: line.unit,
-        unit_price: line.unit_price, cost_unit_price: line.cost_unit_price, tax_rate: line.tax_rate, position: line.position
+        unit_price: line.unit_price, cost_unit_price: line.cost_unit_price, tax_rate: line.tax_rate, position: line.position, text_only: line.text_only?
       )
     end
     converted.save!
@@ -299,7 +299,7 @@ class Document < ApplicationRecord
     document_lines.each do |line|
       copy.document_lines.build(
         item: line.item, name: line.name, quantity: line.quantity, unit: line.unit,
-        unit_price: line.unit_price, cost_unit_price: line.cost_unit_price, tax_rate: line.tax_rate, position: line.position
+        unit_price: line.unit_price, cost_unit_price: line.cost_unit_price, tax_rate: line.tax_rate, position: line.position, text_only: line.text_only?
       )
     end
     copy.save!

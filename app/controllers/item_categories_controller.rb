@@ -27,6 +27,20 @@ class ItemCategoriesController < ApplicationController
     end
   end
 
+  # 分類ツリーのドラッグ並び替え: 同じ親を持つ兄弟の全 id を新しい順で受け取り、position を付け直す
+  def reorder
+    ids = Array(params[:ids]).map(&:to_i)
+    siblings = Current.tenant.item_categories.where(parent_id: params[:parent_id].presence)
+    unless ids.size == siblings.size && (ids - siblings.pluck(:id)).empty?
+      return head :unprocessable_entity
+    end
+
+    ItemCategory.transaction do
+      ids.each_with_index { |id, index| siblings.find(id).update!(position: index) }
+    end
+    head :ok
+  end
+
   def destroy
     if @item_category.destroy
       redirect_to items_path, notice: "分類を削除しました。配下の品目は「未分類」に移りました。", status: :see_other
