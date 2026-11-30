@@ -19,6 +19,7 @@
   .cover-dates { position: absolute; left: 15mm; bottom: 14mm; font-size: 13px; line-height: 1.9; }
   .page-heading { background: <%= band_color %>; color: <%= band_text_color %>; font-size: 17px; font-weight: bold; padding: 6px 12px; margin-bottom: 10px; }
   .group-heading { background: <%= band_color %>; color: <%= band_text_color %>; font-size: 16px; font-weight: bold; padding: 6px 12px; margin-bottom: 10px; display: flex; justify-content: space-between; }
+  .cpage .stamp-boxes { margin-top: 0; }
   .sum-row td { font-weight: bold; background: #f8fafc; }
   .total-row td { font-weight: bold; font-size: 14px; }
   <% if tenant.document_striped? %>
@@ -55,11 +56,18 @@
     <% if tenant.phone.present? %>TEL: <%= tenant.phone %><br><% end %>
     <% if tenant.invoice_registration_number.present? %>登録番号: <%= tenant.invoice_registration_number %><% end %>
   </div>
+
+  <div style="position: absolute; right: 15mm; bottom: 50mm;">
+    <%= render "documents/stamp_boxes" %>
+  </div>
 </div>
 
 <%# 2ページ目: 内訳集計（中分類ごとの合計） %>
 <div class="cpage">
   <div class="page-heading">内訳書</div>
+  <div style="margin-bottom: 10px;">
+    <%= render "documents/stamp_boxes" %>
+  </div>
   <table>
     <thead>
       <tr>
@@ -88,7 +96,6 @@
       </tr>
     </tbody>
   </table>
-  <%= render "documents/stamp_boxes" %>
 </div>
 
 <%# 3ページ目以降: 中分類ごとの明細 %>
@@ -97,6 +104,9 @@
     <div class="group-heading">
       <span><%= category ? category.path_name : "その他" %></span>
       <span>小計　<%= number_with_delimiter(lines.sum(&:amount)) %>円</span>
+    </div>
+    <div style="margin-bottom: 10px;">
+      <%= render "documents/stamp_boxes" %>
     </div>
     <table class="items-table">
       <thead>

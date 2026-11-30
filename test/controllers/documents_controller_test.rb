@@ -511,6 +511,8 @@ class ConstructionPrintTest < ActionDispatch::IntegrationTest
     assert_match "御見積金額", response.body
     assert_match "内訳書", response.body
     assert_match "stamp-boxes", response.body, "建築様式の内訳書にも確認印の枠が出る"
+    # 表紙＋内訳書＋業種別詳細2ページ（内装工事・その他）= 4か所に確認印の枠が出る
+    assert_equal 4, response.body.scan('class="stamp-boxes"').size, "表紙・内訳書・各詳細ページの先頭に確認印の枠が出る"
     assert_match "内装工事", response.body
     assert_match "その他", response.body
     assert_match "A4 landscape", response.body
