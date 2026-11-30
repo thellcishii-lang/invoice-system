@@ -20,6 +20,7 @@ class SitePhotosController < ApplicationController
 
   def update
     photo = @document.site_photos.find(params[:id])
+    photo.title = params.dig(:site_photo, :title)
     photo.comment = params.dig(:site_photo, :comment)
     photo.site_photo_folder = folder_from(params.dig(:site_photo, :site_photo_folder_id))
     photo.save!

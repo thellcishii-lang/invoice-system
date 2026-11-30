@@ -13,6 +13,11 @@
   </div>
 
   <%= form_with url: photo_report_print_document_path(@document), method: :get, target: "_blank" do %>
+    <div class="mb-2 flex items-center gap-2 text-sm">
+      <span class="text-gray-500">並び：</span>
+      <label class="border rounded-full px-3 py-0.5 cursor-pointer"><input type="radio" name="layout" value="grid" checked> 2列（標準）</label>
+      <label class="border rounded-full px-3 py-0.5 cursor-pointer"><input type="radio" name="layout" value="single"> 1列（大きめ・説明が長いとき）</label>
+    </div>
     <% (@folders.map { |f| [ f.name, f.site_photos ] } + [ [ "未分類", @photos.select { |p| p.site_photo_folder_id.nil? } ] ]).each do |label, photos| %>
       <% next if photos.empty? %>
       <h2 class="font-bold mt-4 mb-2"><%= label %></h2>
@@ -22,7 +27,7 @@
             <%= image_tag url_for(photo.image), class: "w-full h-24 object-cover rounded border", loading: "lazy", alt: "現場写真" %>
             <span class="flex items-center gap-1 text-xs mt-0.5">
               <input type="checkbox" name="photo_ids[]" value="<%= photo.id %>" checked class="sp-pick-check">
-              <span class="truncate"><%= photo.comment.presence || "（コメントなし）" %></span>
+              <span class="truncate"><%= photo.title.presence || photo.comment.presence || "（見出しなし）" %></span>
             </span>
           </label>
         <% end %>

@@ -37,8 +37,9 @@ class SitePhotosControllerTest < ActionDispatch::IntegrationTest
     photo = @document.site_photos.last
     assert_equal folder, photo.site_photo_folder
 
-    patch document_site_photo_path(@document, photo), params: { site_photo: { comment: "足場を組んだところ", site_photo_folder_id: "" } }
+    patch document_site_photo_path(@document, photo), params: { site_photo: { title: "足場組み立て", comment: "足場を組んだところ", site_photo_folder_id: "" } }
     photo.reload
+    assert_equal "足場組み立て", photo.title
     assert_equal "足場を組んだところ", photo.comment
     assert_nil photo.site_photo_folder
   end
@@ -55,13 +56,19 @@ class SitePhotosControllerTest < ActionDispatch::IntegrationTest
   test "photo report print shows the title and the chosen photo comments" do
     post document_site_photos_path(@document), params: { images: [ png_upload ] }
     photo = @document.site_photos.last
-    photo.update!(comment: "完成した外壁")
+    photo.update!(title: "外壁 完成", comment: "完成した外壁")
 
     get photo_report_print_document_path(@document), params: { photo_ids: [ photo.id ] }
     assert_response :success
     assert_match "写真報告書", response.body
     assert_match ERB::Util.html_escape(@document.title), response.body
+    assert_match "外壁 完成", response.body
     assert_match "完成した外壁", response.body
+    assert_no_match "photo-report-grid cols-1", response.body
+
+    get photo_report_print_document_path(@document), params: { photo_ids: [ photo.id ], layout: "single" }
+    assert_response :success
+    assert_match "photo-report-grid cols-1", response.body
   end
 
   test "nothing is available while the option is off" do

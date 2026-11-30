@@ -33,12 +33,13 @@
       <button type="button" class="sp-card text-left"
               data-folder="<%= photo.site_photo_folder_id || 'none' %>"
               data-full="<%= url_for(photo.image) %>"
+              data-title="<%= photo.title %>"
               data-comment="<%= photo.comment %>"
               data-folder-id="<%= photo.site_photo_folder_id %>"
               data-update-url="<%= document_site_photo_path(@document, photo) %>">
         <%= image_tag url_for(photo.image), class: "w-full h-24 object-cover rounded border", loading: "lazy", alt: "現場写真" %>
         <span class="block text-[11px] text-gray-500 truncate mt-0.5">
-          <%= photo.site_photo_folder&.name || "未分類" %><% if photo.comment.present? %> ・ <%= photo.comment.truncate(12) %><% end %>
+          <%= photo.site_photo_folder&.name || "未分類" %><% label = photo.title.presence || photo.comment %><% if label.present? %> ・ <%= label.truncate(12) %><% end %>
         </span>
       </button>
     <% end %>
@@ -73,7 +74,8 @@
       </div>
       <img id="sp-modal-img" class="w-full cursor-pointer rounded" alt="現場写真（拡大）" title="タップで戻る">
       <%= form_with url: "#", method: :patch, id: "sp-edit-form", class: "mt-3 space-y-2" do %>
-        <textarea name="site_photo[comment]" id="sp-edit-comment" rows="2" placeholder="コメント（報告書で写真の下に出ます）" class="w-full border rounded px-2 py-1.5 text-sm"></textarea>
+        <input type="text" name="site_photo[title]" id="sp-edit-title" placeholder="見出し（報告書で写真の下に大きく出ます）" class="w-full border rounded px-2 py-1.5 text-sm font-bold">
+        <textarea name="site_photo[comment]" id="sp-edit-comment" rows="3" placeholder="説明（見出しの下に出ます）" class="w-full border rounded px-2 py-1.5 text-sm"></textarea>
         <div class="flex items-center gap-2">
           <select name="site_photo[site_photo_folder_id]" id="sp-edit-folder" class="border rounded px-2 py-1.5 text-sm">
             <option value="">未分類</option>
@@ -113,6 +115,7 @@
     document.querySelectorAll('.sp-card').forEach(function(card){
       card.addEventListener('click', function(){
         img.src = card.dataset.full;
+        document.getElementById('sp-edit-title').value = card.dataset.title || '';
         document.getElementById('sp-edit-comment').value = card.dataset.comment || '';
         document.getElementById('sp-edit-folder').value = card.dataset.folderId || '';
         document.getElementById('sp-edit-form').action = card.dataset.updateUrl;

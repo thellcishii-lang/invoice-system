@@ -140,6 +140,7 @@ class DocumentsController < ApplicationController
     ids = Array(params[:photo_ids]).map(&:to_i)
     selected = @document.site_photos.where(id: ids).includes(image_attachment: :blob)
     @photos = selected.sort_by { |photo| ids.index(photo.id) }
+    @single_column = params[:layout] == "single"
     @report_date = Date.current
     render layout: "print"
   end
