@@ -1,0 +1,52 @@
+<h1 class="font-bold text-xl mb-1">写真報告書を作る</h1>
+<p class="text-sm text-gray-500 mb-4"><%= @document.kind_label %> <%= @document.number %> ／ 件名：<%= @document.title %> ／ 取引先：<%= @document.client.name %></p>
+
+<% if @photos.empty? %>
+  <p class="text-sm text-gray-500">まだ写真がありません。見積書の画面から写真を追加してください。</p>
+<% else %>
+  <div class="mb-3 flex flex-wrap gap-1.5 text-sm">
+    <button type="button" class="sp-pick border rounded-full px-3 py-0.5" data-pick="all">すべて選ぶ</button>
+    <button type="button" class="sp-pick border rounded-full px-3 py-0.5" data-pick="none">すべて外す</button>
+    <% @folders.each do |folder| %>
+      <button type="button" class="sp-pick border rounded-full px-3 py-0.5" data-pick="<%= folder.id %>"><%= folder.name %>だけ</button>
+    <% end %>
+  </div>
+
+  <%= form_with url: photo_report_print_document_path(@document), method: :get, target: "_blank" do %>
+    <% (@folders.map { |f| [ f.name, f.site_photos ] } + [ [ "未分類", @photos.select { |p| p.site_photo_folder_id.nil? } ] ]).each do |label, photos| %>
+      <% next if photos.empty? %>
+      <h2 class="font-bold mt-4 mb-2"><%= label %></h2>
+      <div class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-2">
+        <% photos.each do |photo| %>
+          <label class="sp-pick-card cursor-pointer" data-folder="<%= photo.site_photo_folder_id || 'none' %>">
+            <%= image_tag url_for(photo.image), class: "w-full h-24 object-cover rounded border", loading: "lazy", alt: "現場写真" %>
+            <span class="flex items-center gap-1 text-xs mt-0.5">
+              <input type="checkbox" name="photo_ids[]" value="<%= photo.id %>" checked class="sp-pick-check">
+              <span class="truncate"><%= photo.comment.presence || "（コメントなし）" %></span>
+            </span>
+          </label>
+        <% end %>
+      </div>
+    <% end %>
+    <div class="mt-6">
+      <button type="submit" class="bg-orange-500 hover:bg-orange-600 text-white px-4 py-2 rounded">報告書を表示する（印刷用）</button>
+      <%= link_to "見積書に戻る", @document, class: "text-sm text-gray-500 ml-3" %>
+    </div>
+  <% end %>
+
+  <script>
+  (function(){
+    document.querySelectorAll('.sp-pick').forEach(function(btn){
+      btn.addEventListener('click', function(){
+        var pick = btn.dataset.pick;
+        document.querySelectorAll('.sp-pick-card').forEach(function(card){
+          var check = card.querySelector('.sp-pick-check');
+          if(pick === 'all') check.checked = true;
+          else if(pick === 'none') check.checked = false;
+          else check.checked = (card.dataset.folder === pick);
+        });
+      });
+    });
+  })();
+  </script>
+<% end %>

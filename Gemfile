@@ -69,3 +69,6 @@ group :test do
   gem "capybara"
   gem "selenium-webdriver"
 end
+
+# 現場写真の本番保存先（Cloudflare R2・S3互換）用
+gem "aws-sdk-s3", require: false

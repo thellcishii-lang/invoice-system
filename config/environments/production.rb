@@ -22,7 +22,9 @@ Rails.application.configure do
   # config.asset_host = "http://assets.example.com"
 
   # Store uploaded files on the local file system (see config/storage.yml for options).
-  config.active_storage.service = :local
+  # 現場写真の保存先：R2 の環境変数があれば Cloudflare R2、なければローカル
+  # （Render のローカルディスクは再デプロイで消えるため、本番運用では R2 を使う）。
+  config.active_storage.service = ENV["R2_BUCKET"].present? ? :cloudflare : :local
 
   # Assume all access to the app is happening through a SSL-terminating reverse proxy.
   # config.assume_ssl = true

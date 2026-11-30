@@ -30,6 +30,12 @@ class Tenant < ApplicationRecord
     edition == "construction"
   end
 
+  # 現場写真オプション（建築版のみ・月額2,500円）の利用可否。
+  # site_photos_enabled カラムを運営コンソールで ON にした建築版テナントだけが使える。
+  def site_photos_available?
+    construction? && site_photos_enabled?
+  end
+
   # HTMLメールの利用可否は html_mail_enabled カラム（boolean, 初期値 false）で
   # テナントごとに切り替える。運営コンソールから ON にしたテナントだけが
   # 作成・送信画面を使える（年払い特典の対象テナントを ON にする運用）。

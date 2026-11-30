@@ -1,5 +1,5 @@
 class DocumentsController < ApplicationController
-  before_action :set_document, only: %i[ show edit update destroy print construction_print envelope fax_cover convert duplicate save_as_template ]
+  before_action :set_document, only: %i[ show edit update destroy print construction_print envelope fax_cover convert duplicate save_as_template photo_report photo_report_print ]
 
   def index
     @kind = params[:kind] if Document::KINDS.include?(params[:kind])
@@ -125,6 +125,25 @@ class DocumentsController < ApplicationController
     render layout: "print"
   end
 
+  # 現場写真の報告書：入れる写真を選ぶ画面
+  def photo_report
+    return unless require_site_photos_feature
+
+    @folders = @document.site_photo_folders.includes(:site_photos)
+    @photos = @document.site_photos.includes(:site_photo_folder, image_attachment: :blob)
+  end
+
+  # 現場写真の報告書（印刷用）：表題＋写真＋コメントだけのシンプルな体裁
+  def photo_report_print
+    return unless require_site_photos_feature
+
+    ids = Array(params[:photo_ids]).map(&:to_i)
+    selected = @document.site_photos.where(id: ids).includes(image_attachment: :blob)
+    @photos = selected.sort_by { |photo| ids.index(photo.id) }
+    @report_date = Date.current
+    render layout: "print"
+  end
+
   # FAX送り状の印刷（テンプレート指定があれば差し込む）
   def fax_cover
     @send_template = Current.tenant.send_templates.where(channel: "fax").find_by(id: params[:send_template_id])
@@ -148,6 +167,14 @@ class DocumentsController < ApplicationController
   private
     def set_document
       @document = Current.tenant.documents.find(params.expect(:id))
+    end
+
+    # 現場写真（報告書含む）は建築版オプションが有効な見積書だけ
+    def require_site_photos_feature
+      return true if @document.estimate? && Current.tenant.site_photos_available?
+
+      redirect_to @document, alert: "現場写真は建築版のオプション機能です。"
+      false
     end
 
     def load_form_data

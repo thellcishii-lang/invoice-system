@@ -1,0 +1,39 @@
+<style>
+  .photo-report-head { border-bottom: 3px solid #7c4a1e; padding-bottom: 10px; margin-bottom: 16px; }
+  .photo-report-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px 14px; }
+  .photo-report-grid figure { margin: 0; break-inside: avoid; }
+  .photo-report-grid img { width: 100%; height: 300px; object-fit: cover; border: 1px solid #ddd; }
+  .photo-report-grid figcaption { font-size: 12px; margin-top: 4px; min-height: 1.2em; }
+</style>
+
+<div class="screen-actions" style="margin-bottom:12px;">
+  <button onclick="window.print()" style="padding:6px 16px;">印刷する</button>
+  <span style="font-size:12px; color:#666;">写真 <%= @photos.size %> 枚</span>
+</div>
+
+<div class="photo-report-head">
+  <div style="display:flex; justify-content:space-between; align-items:flex-end;">
+    <h1 style="font-size:22px; font-weight:bold; margin:0;">写真報告書</h1>
+    <div style="font-size:12px; text-align:right;">
+      <div><%= Current.tenant.name %></div>
+      <div><%= @report_date.strftime("%Y年%m月%d日") %></div>
+    </div>
+  </div>
+  <table style="font-size:13px; margin-top:8px;">
+    <tr><td style="padding-right:12px; color:#555;">工事名</td><td style="font-weight:bold;"><%= @document.title %></td></tr>
+    <tr><td style="padding-right:12px; color:#555;">取引先</td><td><%= @document.client.name %></td></tr>
+  </table>
+</div>
+
+<% if @photos.empty? %>
+  <p style="font-size:13px;">写真が選ばれていません。</p>
+<% else %>
+  <div class="photo-report-grid">
+    <% @photos.each do |photo| %>
+      <figure>
+        <%= image_tag url_for(photo.image), alt: "現場写真" %>
+        <figcaption><%= photo.comment %></figcaption>
+      </figure>
+    <% end %>
+  </div>
+<% end %>

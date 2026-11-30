@@ -13,7 +13,7 @@
   <thead>
     <tr>
       <th>会社名</th><th>担当者 / メール</th><th>版</th><th>プラン</th><th>契約開始</th><th>状態</th>
-      <th>メンバー</th><th>帳票</th><th>HTMLメール</th><th>Stripe</th>
+      <th>メンバー</th><th>帳票</th><th>HTMLメール</th><th>現場写真</th><th>Stripe</th>
     </tr>
   </thead>
   <tbody>
@@ -48,6 +48,17 @@
             <span style="color:#94a3b8;">OFF</span>
             <%= button_to "ONにする", operator_tenant_path(tenant), method: :patch, params: { tenant: { html_mail_enabled: true } } %>
           <% end %>
+        </td>
+        <td>
+          <% if tenant.construction? %>
+            <% if tenant.site_photos_enabled? %>
+              <span class="badge badge-active">ON</span>
+              <%= button_to "OFFにする", operator_tenant_path(tenant), method: :patch, params: { tenant: { site_photos_enabled: false } } %>
+            <% else %>
+              <span style="color:#94a3b8;">OFF</span>
+              <%= button_to "ONにする", operator_tenant_path(tenant), method: :patch, params: { tenant: { site_photos_enabled: true } } %>
+            <% end %>
+          <% else %>―<% end %>
         </td>
         <td>
           <% if tenant.stripe_customer_id.present? %>

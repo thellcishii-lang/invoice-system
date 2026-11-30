@@ -47,6 +47,11 @@ class Document < ApplicationRecord
            class_name: "ScheduledDelivery", dependent: :destroy, inverse_of: :document
   has_many :payments, -> { order(paid_on: :asc, id: :asc) },
            dependent: :destroy, inverse_of: :document
+  # 現場写真（見積書＝現場。建築版のオプション機能）
+  has_many :site_photo_folders, -> { order(:position, :id) },
+           dependent: :destroy, inverse_of: :document
+  has_many :site_photos, -> { order(:position, :id) },
+           dependent: :destroy, inverse_of: :document
   # この帳票をテンプレートにする定期請求。使われている間は削除できない
   has_many :recurring_schedules, class_name: "RecurringDocument", foreign_key: :template_document_id,
            dependent: :restrict_with_error, inverse_of: :template_document

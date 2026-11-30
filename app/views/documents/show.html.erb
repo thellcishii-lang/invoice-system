@@ -146,6 +146,10 @@
     </ul>
   <% end %>
 
+  <% if @document.estimate? && Current.tenant.site_photos_available? %>
+    <%= render "site_photos" %>
+  <% end %>
+
   <% if @document.document_deliveries.any? %>
     <h2 class="font-bold text-lg mb-2">送信履歴</h2>
     <table class="w-full text-left mb-8 text-sm">
