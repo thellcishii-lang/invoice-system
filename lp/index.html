@@ -188,6 +188,22 @@ img,svg{max-width:100%}
 .ai-promo .ap-cta{display:inline-block;background:#ff7a1a;color:#fff;font-weight:800;text-decoration:none;border-radius:999px;padding:13px 30px;font-size:1rem}
 .ai-promo .ap-cta:hover{background:#f96d0c}
 @media (max-width:640px){.ai-promo h2{font-size:1.55rem}}
+/* ---------- AI flow section ---------- */
+.ai-sec .in-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin:26px 0 8px}
+.ai-sec .in-card{background:#fff;border:1px solid #e7edf2;border-radius:12px;padding:20px}
+.ai-sec .in-card .n{font-size:.78rem;font-weight:800;letter-spacing:.1em;color:#ff7a1a;margin:0 0 6px}
+.ai-sec .in-card h3{font-size:1rem;margin:0 0 6px;color:#0f2740}
+.ai-sec .in-card p{font-size:.9rem;color:#43586c;margin:0;line-height:1.8}
+.ai-sec .flow{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin:22px 0}
+.ai-sec .step{background:#0f2740;color:#eaf3fa;border-radius:12px;padding:18px}
+.ai-sec .step .s{font-size:.78rem;font-weight:800;color:#ffb35c;letter-spacing:.1em;margin:0 0 6px}
+.ai-sec .step h3{font-size:.98rem;margin:0 0 6px;color:#fff}
+.ai-sec .step p{font-size:.86rem;color:#c3d5e4;margin:0;line-height:1.75}
+.ai-sec .site-note{background:#fdf3e7;border:1px solid #f5d9b8;border-radius:12px;padding:22px 24px;margin-top:8px}
+.ai-sec .site-note h3{margin:0 0 6px;color:#7c2d12;font-size:1.05rem}
+.ai-sec .site-note p{margin:0;color:#5b4a38;font-size:.95rem;line-height:1.9}
+@media (max-width:900px){.ai-sec .in-grid{grid-template-columns:repeat(2,1fr)}.ai-sec .flow{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:560px){.ai-sec .in-grid,.ai-sec .flow{grid-template-columns:1fr}}
 .hero-panel{
   background:#fff;color:#182635;border-radius:16px;box-shadow:var(--shadow-lg);
   padding:26px 26px 22px;
@@ -765,6 +781,73 @@ section.alt .flist{background:var(--bg)}
         <li><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>読み取らせた資料はシステムの「読み込み」に保存され、どの下書きが何から作られたか後から追えます</li>
       </ul>
       <a class="ap-cta" href="/ai-manual/">AI向け取扱説明を見る</a>
+    </div>
+  </section>
+
+  <!-- ================= AI連携の流れ ================= -->
+  <section class="ai-sec" id="ai-flow">
+    <div class="wrap">
+      <div class="sec-head">
+        <p class="sec-label">AI連携</p>
+        <h2>頼み方は、4通り。出来上がるのは、いつもの見積書</h2>
+        <p>入り口はどれでも構いません。資料を置く、写真を見せる、打って頼む、声で頼む。その先はAIが読み取り、確認を取り、下書きを作り、送信まで運びます。この一連の流れが、帳票づくりの時間を縮めます。</p>
+      </div>
+
+      <div class="in-grid">
+        <div class="in-card">
+          <p class="n">入力 1</p>
+          <h3>資料を読み込ませる</h3>
+          <p>帳票の「読み込み」に、書き出しの写真やファイルを置いておく。AIはそこから読みます。資料はシステムに残るので、後から誰でも・どのAIでも続きができます。</p>
+        </div>
+        <div class="in-card">
+          <p class="n">入力 2</p>
+          <h3>AIに直接見せる</h3>
+          <p>手書きノートの写真を、いつも使っているAIの画面でそのまま見せるだけ。AIが「読み込み」に保存してから読み取るので、資料がチャットに流れて消えることはありません。</p>
+        </div>
+        <div class="in-card">
+          <p class="n">入力 3</p>
+          <h3>内容を打って頼む</h3>
+          <p>「外壁塗装 一式45万円、足場12万円で、山田様邸の見積を作って」のように文章で頼む。前の帳票を指定して「ほぼ同じ内容で、この人で」もできます。</p>
+        </div>
+        <div class="in-card">
+          <p class="n">入力 4</p>
+          <h3>音声で指示する</h3>
+          <p>手が離せない現場でも、話しかけるだけで頼めます。AIとのやり取りは全部会話なので、音声入力のまま最後まで進みます。</p>
+        </div>
+      </div>
+
+      <div class="flow">
+        <div class="step">
+          <p class="s">STEP 1</p>
+          <h3>AIが読み取る</h3>
+          <p>写真や文章から、品名・数量・単価を読み取ります。品目マスタに寄せて、単価と原価まで入れます。</p>
+        </div>
+        <div class="step">
+          <p class="s">STEP 2</p>
+          <h3>「こんな内容でいい？」</h3>
+          <p>作る前に、AIが読み取り結果を見せます。ここで間違いを潰すのが一番安上がりです。</p>
+        </div>
+        <div class="step">
+          <p class="s">STEP 3</p>
+          <h3>訂正は言葉で</h3>
+          <p>「足場代は12万にして」「1行追加して」。画面を開かず、会話で直します。</p>
+        </div>
+        <div class="step">
+          <p class="s">STEP 4</p>
+          <h3>下書きが出来上がる</h3>
+          <p>見積書の下書きがシステムに立ちます。確認画面はその場で開けるので、本物の帳票でチェックできます。</p>
+        </div>
+        <div class="step">
+          <p class="s">STEP 5</p>
+          <h3>「送っておいて」</h3>
+          <p>送信まで頼めます。HTMLメールと連動していれば、会社の様式とアドレスで送られます。</p>
+        </div>
+      </div>
+
+      <div class="site-note">
+        <h3>現場の人にこそ、効きます</h3>
+        <p>現場では、事務所に戻ってPCを開く時間が一番もったいない。スマホと声だけで、書き出しの写真から見積の下書きまで進むので、現場で話した内容が、その日のうちに帳票になります。もちろん、AIが作るのは下書きまで。発行と送信の判断は、最後に人が行います。</p>
+      </div>
     </div>
   </section>
 
