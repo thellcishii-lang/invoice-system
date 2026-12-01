@@ -4,7 +4,7 @@
 class ApiKeysController < ApplicationController
   def create
     unless Current.tenant.api_enabled?
-      return redirect_to setting_path, alert: "API窓口がオフのため、APIキーは発行できません。先に「AI・API連携」で窓口をオンにしてください。"
+      return redirect_to setting_path, alert: "API窓口がオフのため、APIキーは発行できません。先に「AI-DXシステム」で窓口をオンにしてください。"
     end
 
     key, plain_token = ApiKey.issue(
