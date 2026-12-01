@@ -162,6 +162,26 @@
     </div>
   <% end %>
 
+  <div class="mb-8 bg-white border rounded-lg px-4 py-3 shadow-sm max-w-2xl">
+    <h2 class="font-bold mb-1">読み込み（書き出しなどの元資料）</h2>
+    <p class="text-sm text-gray-500 mb-3">手書きノートの写真など、この帳票の元になった資料を置く場所です。AIに作らせる時は、AIがここから読みます（AIに直接見せた資料も、AIがここへ保存します）。</p>
+    <% if @document.document_sources.any? %>
+      <ul class="text-sm mb-3">
+        <% @document.document_sources.each do |source| %>
+          <li class="flex items-center gap-3 py-1 border-b border-gray-100">
+            <%= link_to source.filename, rails_blob_path(source.file, disposition: "inline"), target: "_blank", rel: "noopener", class: "text-blue-600 hover:underline" %>
+            <span class="text-gray-400"><%= source.created_at.strftime("%Y/%m/%d") %></span>
+            <%= button_to "削除", document_document_source_path(@document, source), method: :delete, class: "text-red-600 hover:underline text-sm", data: { turbo_confirm: "この資料を削除しますか？" } %>
+          </li>
+        <% end %>
+      </ul>
+    <% end %>
+    <%= form_with model: [ @document, DocumentSource.new ], class: "flex items-center gap-3" do |f| %>
+      <%= f.file_field :file, class: "text-sm" %>
+      <%= f.submit "読み込みに保存", class: "btn btn-small" %>
+    <% end %>
+  </div>
+
   <% if @document.document_deliveries.any? %>
     <h2 class="font-bold text-lg mb-2">送信履歴</h2>
     <table class="w-full text-left mb-8 text-sm">

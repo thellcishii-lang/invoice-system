@@ -54,6 +54,8 @@ class Document < ApplicationRecord
            dependent: :destroy, inverse_of: :document
   has_many :photo_reports, -> { order(created_at: :desc, id: :desc) },
            dependent: :destroy, inverse_of: :document
+  has_many :document_sources, -> { order(:id) },
+           dependent: :destroy, inverse_of: :document
   # この帳票をテンプレートにする定期請求。使われている間は削除できない
   has_many :recurring_schedules, class_name: "RecurringDocument", foreign_key: :template_document_id,
            dependent: :restrict_with_error, inverse_of: :template_document

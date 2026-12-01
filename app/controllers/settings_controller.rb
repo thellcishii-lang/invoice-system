@@ -1,6 +1,7 @@
 class SettingsController < ApplicationController
   def show
     @tenant = Current.tenant
+    @api_keys = Current.tenant.api_keys.order(:id)
   end
 
   def test_html_mail_link
@@ -82,6 +83,6 @@ class SettingsController < ApplicationController
                                 document_color document_striped document_pattern
                                 envelope_size envelope_direction envelope_sender envelope_logo
                                 smtp_host smtp_port smtp_username smtp_password smtp_from_address
-                                html_mail_link_key ])
+                                html_mail_link_key api_enabled ])
     end
 end

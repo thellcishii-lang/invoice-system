@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<script async src="https://www.googletagmanager.com/gtm.js?id=GTM-M64FMGJW"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+</script>
+
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI向け取扱説明｜見積・請求書システム</title>
+<link rel="canonical" href="https://xn--xcke3b8fvf4865a1zhxj3amx2arvc.com/ai-manual/">
+<meta name="description" content="見積・請求書システムをAIから操作するための取扱説明です。接続方法、AIの作法（保存→確認→下書き作成→送信）、API仕様、書き出しの書き方をまとめています。">
+<link rel="icon" type="image/webp" href="/favicon.webp">
+<style>
+  :root { --navy:#1e2a3a; --accent:#2563eb; --ink:#1f2937; --muted:#6b7280; --line:#e5e7eb; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:"Noto Sans JP",sans-serif; color:var(--ink); background:#f6f7f9; line-height:1.9; }
+  header { background:var(--navy); color:#fff; }
+  .hwrap { max-width:880px; margin:0 auto; padding:14px 20px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; }
+  .brand { color:#fff; text-decoration:none; font-weight:700; }
+  .hnav a { color:#cbd5e1; text-decoration:none; margin-left:16px; font-size:.9rem; }
+  .hnav a:hover { color:#fff; }
+  main { max-width:880px; margin:0 auto; padding:36px 20px 56px; }
+  .card { background:#fff; border-radius:12px; padding:36px 40px; box-shadow:0 1px 4px rgba(15,23,42,.06); }
+  h1 { font-size:1.6rem; margin:0 0 8px; color:var(--navy); }
+  h2 { font-size:1.15rem; margin:34px 0 10px; padding-bottom:6px; border-bottom:2px solid var(--navy); color:var(--navy); }
+  h3 { font-size:1.02rem; margin:22px 0 6px; color:var(--navy); }
+  p { margin:8px 0; }
+  ul, ol { margin:8px 0 8px 1.2em; padding:0; }
+  li { margin:4px 0; }
+  table { border-collapse:collapse; width:100%; margin:12px 0; font-size:.94rem; }
+  th, td { border:1px solid var(--line); padding:8px 10px; text-align:left; vertical-align:top; }
+  th { background:#eef2f7; color:var(--navy); }
+  blockquote { margin:12px 0; padding:10px 16px; background:#eef2f7; border-left:4px solid var(--accent); color:#334155; }
+  blockquote p { margin:2px 0; }
+  code { background:#f1f5f9; padding:0 5px; border-radius:4px; font-size:.9em; }
+  pre { background:#0f172a; color:#e2e8f0; border-radius:8px; padding:14px 16px; overflow-x:auto; font-size:.85rem; line-height:1.6; }
+  pre code { background:transparent; padding:0; color:inherit; }
+  hr { border:none; border-top:1px solid var(--line); margin:28px 0; }
+  footer { background:var(--navy); color:#cbd5e1; }
+  .fwrap { max-width:880px; margin:0 auto; padding:24px 20px; font-size:.88rem; }
+  .fwrap a { color:#cbd5e1; margin-right:16px; text-decoration:none; }
+  .fwrap a:hover { color:#fff; }
+  .copy { margin-top:12px; color:#94a3b8; }
+  @media (max-width:640px) { .card { padding:24px 18px; } }
+</style>
+</head>
+<body>
+<header><div class="hwrap">
+  <a class="brand" href="/">見積・請求書システム</a>
+  <nav class="hnav"><a href="/construction/">建築版</a><a href="/html-mail/">HTMLメール</a><a href="/guide/">ご利用ガイド</a></nav>
+</div></header>
+<main><div class="card">
+<h1>見積・請求書システム 取扱説明ファイル（AI向け）</h1>
+<blockquote>
+<p>このページは、AIアシスタントが「見積・請求書システム」をAPI経由で操作するための説明書です。人間の利用者から頼まれた作業（帳票の検索・作成・複製・送信、写真報告書の作成など）を、利用者の代わりに行うときに読んでください。</p>
+<p>人間の利用者向けの説明は<a href="/guide/">ご利用ガイド</a>にあります。</p>
+</blockquote>
+<hr>
+
+<h2>1. 接続方法</h2>
+<ul>
+<li>ベースURL: <code>https://invoice-system-fsta.onrender.com</code></li>
+<li>認証: すべてのリクエストにヘッダー <code>Authorization: Bearer &lt;APIキー&gt;</code> を付ける。APIキーは <code>ivk_</code> で始まる文字列で、利用者がシステムの「事業者マスター（設定）→ AI・API連携」から発行して渡す。</li>
+<li>接続確認: <code>GET /api/v1/ping</code> が <code>{ ok: true, tenant: {...} }</code> を返せば接続できている。</li>
+<li>APIキーがない・渡されていない場合は、勝手に進めず、利用者に「設定画面でAPI窓口をオンにして、APIキーを発行して渡してください」と伝える。</li>
+<li>キーの権限は read（読み取り）と write（作成・送信）に分かれる。権限不足は 403 <code>insufficient_scope</code> になる。</li>
+</ul>
+
+<h2>2. AIの作法（必ず守ること）</h2>
+<ol>
+<li><strong>読む前に、まず保存する。</strong> 利用者がチャットで写真やファイル（手書きノートの書き出しなど）を見せたら、内容を読む前に、対象の帳票（現場＝見積書）の「読み込み」へそのファイルを保存する（<code>POST /api/v1/documents/:document_id/sources</code>）。保存先の帳票がまだ無い場合は、先に下書きの器を作ってから保存する。資料はチャットの中に流さず、必ずシステムに残す（後から「どの資料から作ったか」を追えるようにするため）。</li>
+<li><strong>作る前に、読み取り結果を確認してもらう。</strong> 資料や過去の帳票から内容を読み取ったら、いきなり作成せず、「こんな内容でいいですか？」と明細の一覧（品名・数量・単価）を提示する。利用者の訂正（「ここはこうして」）を受けてから作成に進む。</li>
+<li><strong>作成は下書きまで。</strong> 帳票の作成・複製は常に下書き（draft）になる。作成したら、必ず確認画面のURL（レスポンスの <code>urls.show</code> / <code>urls.print</code>）を利用者に提示する。発行は利用者が画面で確認して行うのが原則。</li>
+<li><strong>送信は、利用者が明示的に頼んだときだけ。</strong> 「送っておいて」と言われた場合に限り <code>POST /api/v1/documents/:id/deliver</code> を呼ぶ。この操作は下書きを発行してから送信する。言われていないのに送らない。送信したら、送信先と結果を報告する。</li>
+<li><strong>発行済みの帳票は変更しない。</strong> 変更できるのは下書きだけ（<code>PATCH</code> は下書き以外 422 になる）。発行済みを直したい場合は、複製して下書きを作るか、利用者に画面での操作を案内する。</li>
+<li><strong>金額はシステムの計算に従う。</strong> 合計・税額はレスポンスの値をそのまま伝え、自分で検算した値を正としない。</li>
+</ol>
+
+<h2>3. 頼まれごとの進め方（型）</h2>
+
+<h3>型A：前の帳票とほぼ同じで作る</h3>
+<p>例：「あの○○さんのお家の請求書あったよね？ あれとほぼ同じ内容で、この人で作って。変更は足場代だけ」</p>
+<ol>
+<li><code>GET /api/v1/documents?q=○○</code> で元の帳票を探し、候補が複数あれば利用者に確認する。</li>
+<li><code>POST /api/v1/documents/:id/duplicate</code>（<code>client_name</code> で宛先の取引先を指定。新規の取引先は自動で登録される）で下書きを作る。</li>
+<li>変更点は <code>PATCH /api/v1/documents/:id</code> で下書きに反映する（明細は <code>lines</code> の全差し替え）。</li>
+<li>確認画面のURLを提示する。送信を頼まれたら deliver を呼ぶ。</li>
+</ol>
+
+<h3>型B：書き出し（手書きノート等）から作る</h3>
+<p>例：ノートの写真を見せて「この内容で見積作りたいな」</p>
+<ol>
+<li>対象の現場（見積書）を特定する。既存の見積があればそれ、無ければ <code>POST /api/v1/documents</code> で件名だけの下書きを作る（明細は仮に文字だけの行を1行入れる）。</li>
+<li>写真をその帳票の読み込みに保存する（作法1）。</li>
+<li>写真を読み取り、明細の一覧を利用者に提示して確認・訂正してもらう（作法2）。品名は品目マスタに寄せる： <code>GET /api/v1/items?q=キーワード</code> で探し、一致すればその <code>item_id</code>・単価・原価を使う。</li>
+<li>確認が取れたら <code>PATCH</code> で明細を入れ（器に作る場合）、または <code>POST /api/v1/documents</code> で下書きを作成する。</li>
+<li>確認画面のURLを提示する。送信を頼まれたら deliver を呼ぶ。</li>
+</ol>
+
+<h3>型C：写真報告書を作る</h3>
+<p>例：「この写真で報告書作って」</p>
+<ol>
+<li><code>GET /api/v1/documents/:document_id/site_photos</code> で現場の写真一覧を得る（帳票IDは請求書などでもよい。現場＝元の見積書に自動で辿る）。</li>
+<li>入れる写真と順番を利用者と確認してから、<code>POST /api/v1/photo_reports</code>（<code>document_id</code>, <code>photo_ids</code> の順）で報告書を作る。</li>
+<li>印刷画面のURL（<code>urls.print</code>）を提示する。</li>
+</ol>
+
+<h2>4. API仕様の要約</h2>
+<p>すべて <code>/api/v1</code> 配下。JSONで返す。エラーは <code>{ error: { code, message } }</code> の形で、message は日本語の説明。</p>
+<table>
+<tr><th>メソッド・パス</th><th>権限</th><th>内容</th></tr>
+<tr><td><code>GET /ping</code></td><td>read</td><td>接続確認。テナント名と権限を返す</td></tr>
+<tr><td><code>GET /clients?q=</code></td><td>read</td><td>取引先の検索（名前・かな）</td></tr>
+<tr><td><code>POST /clients</code></td><td>write</td><td>取引先の登録（name必須、email等）</td></tr>
+<tr><td><code>GET /items?q=</code></td><td>read</td><td>品目マスタの検索（名前・コード I+6桁）。単価・原価・単位・税率を返す</td></tr>
+<tr><td><code>GET /documents?kind=&amp;status=&amp;q=</code></td><td>read</td><td>帳票の検索。kind は estimate / purchase_order / delivery / invoice / receipt、status は draft / issued</td></tr>
+<tr><td><code>GET /documents/:id</code></td><td>read</td><td>帳票の詳細（明細・読み込み資料・URL付き）</td></tr>
+<tr><td><code>POST /documents</code></td><td>write</td><td>下書きを作成。body: <code>{ document: { kind, client_id または client_name, title, issue_date, due_date, notes, lines: [{ item_id, name, quantity, unit, unit_price, tax_rate, text_only }] } }</code></td></tr>
+<tr><td><code>PATCH /documents/:id</code></td><td>write</td><td>下書きを変更。lines を渡すと明細は全差し替え</td></tr>
+<tr><td><code>POST /documents/:id/duplicate</code></td><td>write</td><td>複製して下書きを作る。<code>client_id</code> / <code>client_name</code> / <code>title</code> で差し替え可</td></tr>
+<tr><td><code>POST /documents/:id/deliver</code></td><td>write</td><td>メール送信（下書きは発行してから送る）。<code>email</code> で宛先を指定可。HTMLメールと連動中のテナントではHTMLメール経由で送られる</td></tr>
+<tr><td><code>GET /documents/:document_id/sources</code></td><td>read</td><td>読み込み資料の一覧</td></tr>
+<tr><td><code>POST /documents/:document_id/sources</code></td><td>write</td><td>読み込みにファイルを保存（multipart、フィールド名 <code>file</code>）</td></tr>
+<tr><td><code>GET /documents/:document_id/sources/:id</code></td><td>read</td><td>資料ファイル本体へリダイレクト</td></tr>
+<tr><td><code>GET /documents/:document_id/site_photos</code></td><td>read</td><td>現場写真の一覧（建築版・現場写真オプション）</td></tr>
+<tr><td><code>POST /photo_reports</code></td><td>write</td><td>写真報告書を作成。body: <code>{ document_id, photo_ids: [...], title, layout }</code>（layout は grid=2列 / single=1列）</td></tr>
+<tr><td><code>GET /photo_reports/:id</code></td><td>read</td><td>報告書の情報と印刷URL</td></tr>
+</table>
+<p>レート制限は1キーあたり毎分120リクエスト。明細の税率（tax_rate）は <code>standard</code>（10%）/ <code>reduced</code>（8%）/ <code>exempt</code>（非課税）。文字だけの行は <code>text_only: true</code>（数量・単価なし、金額に数えない）。</p>
+
+<h2>5. 書き出しの書き方（利用者に勧める書式）</h2>
+<p>読み取りの間違いは、AIの性能よりも「書き出しの書き方」で減らせる。利用者が手書きやメモで書き出すときは、次の書式を勧めること。</p>
+<ul>
+<li>1行に1品目。「品名 数量 単位」の順で書く。</li>
+<li>品名は品目マスタの名前（またはコード I+6桁）に寄せる。マスタにある品名で書かれていれば、単価・原価はマスタから自動で引ける。</li>
+<li>取引先名と件名（現場名）を先頭に書く。</li>
+<li>単価を指定したい場合だけ「@単価」を書き添える（無ければマスタ単価が入る）。</li>
+<li>見出しや注意書きだけの行は、そのまま書けば文字だけの行として取り込める。</li>
+</ul>
+
+<h2>6. システムの前提（数値情報）</h2>
+<ul>
+<li>帳票は5種類：見積書・発注書・納品書・請求書・領収書。すべて「下書き → 発行」の順で扱う。</li>
+<li>建築版では見積書が「現場」を兼ねる。現場写真と写真報告書は見積書に紐づく。</li>
+<li>料金は月額2,500円（税別）。現場写真オプションは追加2,500円（税別）。帳票・取引先・品目の件数に上限はない。</li>
+<li>API窓口はテナントごとにオン/オフでき、キーは複数発行できる。キーを渡した相手は、そのテナントの帳票を権限の範囲で操作できる。</li>
+</ul>
+
+<h2>7. トラブルシューティング</h2>
+<table>
+<tr><th>応答</th><th>意味と対処</th></tr>
+<tr><td>401 <code>unauthorized</code></td><td>APIキーが違う・無効化されている。利用者にキーの再発行を頼む</td></tr>
+<tr><td>403 <code>api_disabled</code></td><td>テナントのAPI窓口がオフ。設定画面でオンにしてもらう</td></tr>
+<tr><td>403 <code>insufficient_scope</code></td><td>キーに write 権限がない。読み取り専用キーでは作成・送信はできない</td></tr>
+<tr><td>422 <code>unprocessable</code></td><td>入力の不備。message の内容を利用者に伝えて直す（例：明細が1行もない、発行済みを変更しようとした）</td></tr>
+<tr><td>422 <code>delivery_failed</code></td><td>送信に失敗。宛先のメールアドレスを確認する。取引先にメールアドレスが無い場合は <code>email</code> を指定して再送できる</td></tr>
+<tr><td>429 <code>rate_limited</code></td><td>リクエストが多すぎる。少し待ってから再試行する</td></tr>
+</table>
+
+<h2>8. 回答方針（AIへの指示の再掲）</h2>
+<ul>
+<li>日本語で、簡潔に答える。作業の節目では「保存しました」「確認してください」「下書きを作りました（確認画面はこちら）」のように、状態と次の行動が分かるように伝える。</li>
+<li>確認（作法2）を飛ばさない。急いでいる様子でも、作成前の確認だけは必ず挟む。</li>
+<li>APIキーをチャットの外に漏らさない。再掲を求められても全文は表示しない。</li>
+<li>分からないことは推測で操作せず、検索して候補を提示するか、利用者に聞く。</li>
+</ul>
+
+</div></main>
+
+<section class="portal-card" style="max-width:880px;margin:0 auto;padding:0 20px 40px">
+  <a href="https://www.agent-partners.space/" target="_blank" rel="noopener" style="display:block;background:#0f2740;color:#fff;border-radius:16px;padding:26px 28px;text-decoration:none">
+    <div style="font-size:12px;letter-spacing:.14em;color:#ffb35c;font-weight:700;margin-bottom:8px">EVERYONE'S合同会社</div>
+    <div style="font-size:20px;font-weight:800;line-height:1.5;margin-bottom:8px">製品総合案内 ― 4つの業務クラウドをまとめて見る</div>
+    <p style="font-size:14px;line-height:1.8;color:#dbe4f0;margin:0 0 14px">代理店管理システム、見積・請求書システム（一般版・建築版）、HTMLメール。製品の選び方、組み合わせ、料金のまとめは総合案内サイトでご覧いただけます。</p>
+    <span style="display:inline-block;background:#ff7a1a;color:#fff;font-weight:700;font-size:14px;padding:10px 22px;border-radius:999px">総合案内を見る</span>
+  </a>
+</section>
+<footer><div class="fwrap">
+  <nav><a href="/terms/">利用規約</a><a href="/privacy/">プライバシーポリシー</a><a href="/tokushoho/">特定商取引法に基づく表記</a><a href="/guide/">ご利用ガイド（一般版）</a><a href="/guide-construction/">ご利用ガイド（建築版）</a><a href="/html-mail/guide/">HTMLメール ご利用ガイド</a><a href="/product/">製品ページ（一般版）</a><a href="/construction/product/">製品ページ（建築版）</a><a href="/html-mail/product/">HTMLメール 製品ページ</a></nav>
+  <div class="copy">© Everyone's 合同会社</div>
+</div></footer>
+</body>
+</html>

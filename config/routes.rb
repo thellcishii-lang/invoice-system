@@ -54,6 +54,28 @@ Rails.application.routes.draw do
       collection { post :reorder }
     end
     resources :site_photo_folders, only: %i[ create update destroy ]
+    resources :document_sources, only: %i[ create destroy ]
+  end
+  resources :api_keys, only: %i[ create ] do
+    member { post :revoke }
+  end
+
+  # AI・外部アプリ向けの窓口（APIキー認証。代理店管理システムと同じ方式）
+  namespace :api do
+    namespace :v1 do
+      resource :ping, only: %i[ show ]
+      resources :clients, only: %i[ index show create ]
+      resources :items, only: %i[ index ]
+      resources :documents, only: %i[ index show create update ] do
+        member do
+          post :duplicate
+          post :deliver
+        end
+        resources :sources, only: %i[ index show create ], controller: "document_sources"
+        resources :site_photos, only: %i[ index ]
+      end
+      resources :photo_reports, only: %i[ show create ]
+    end
   end
   resources :sites, only: %i[ index create ]
   resources :photo_reports, only: %i[ index new create edit update destroy ] do

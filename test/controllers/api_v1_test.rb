@@ -1,0 +1,158 @@
+require "test_helper"
+
+class ApiV1Test < ActionDispatch::IntegrationTest
+  setup do
+    @tenant = tenants(:one)
+    @tenant.update!(api_enabled: true)
+    @key, @token = ApiKey.issue(tenant: @tenant, name: "テスト", scopes: %w[ read write ])
+    @read_key, @read_token = ApiKey.issue(tenant: @tenant, name: "読取専用", scopes: %w[ read ])
+  end
+
+  def auth(token = @token)
+    { "Authorization" => "Bearer #{token}" }
+  end
+
+  def create_estimate(client:, title: "外壁塗装工事", price: 10000)
+    @tenant.documents.build(kind: "estimate", client: client, title: title, status: "issued", issue_date: Date.current).tap do |doc|
+      doc.document_lines.build(name: "作業費", quantity: 1, unit_price: price, tax_rate: "standard")
+      doc.save!
+      doc.recalculate_totals!
+    end
+  end
+
+  test "rejects requests without a key" do
+    get api_v1_ping_path
+    assert_response :unauthorized
+  end
+
+  test "rejects when the api window is disabled" do
+    @tenant.update!(api_enabled: false)
+    get api_v1_ping_path, headers: auth
+    assert_response :forbidden
+    assert_equal "api_disabled", response.parsed_body.dig("error", "code")
+  end
+
+  test "ping returns the tenant" do
+    get api_v1_ping_path, headers: auth
+    assert_response :success
+    assert_equal @tenant.name, response.parsed_body.dig("tenant", "name")
+  end
+
+  test "read-only key cannot write" do
+    post api_v1_clients_path, params: { client: { name: "新規" } }, headers: auth(@read_token), as: :json
+    assert_response :forbidden
+  end
+
+  test "creates and searches clients" do
+    post api_v1_clients_path, params: { client: { name: "鈴木工務店", email: "s@example.co.jp" } }, headers: auth, as: :json
+    assert_response :created
+
+    get api_v1_clients_path, params: { q: "鈴木" }, headers: auth
+    assert_equal [ "鈴木工務店" ], response.parsed_body["clients"].map { |c| c["name"] }
+  end
+
+  test "searches items by name and code" do
+    get api_v1_items_path, params: { q: items(:one).code }, headers: auth
+    assert_response :success
+    assert response.parsed_body["items"].any? { |i| i["code"] == items(:one).code }
+  end
+
+  test "creates a draft document from lines and computes totals" do
+    client = clients(:one)
+    post api_v1_documents_path, params: {
+      document: { kind: "estimate", client_id: client.id, title: "屋根工事",
+                  lines: [ { name: "屋根塗装", quantity: 2, unit_price: 5000, tax_rate: "standard" },
+                           { name: "※現地確認済み", text_only: true } ] }
+    }, headers: auth, as: :json
+
+    assert_response :created
+    body = response.parsed_body["document"]
+    assert_equal "draft", body["status"]
+    assert_equal 11_000, body["total"]
+    assert_equal 2, body["lines"].size
+    assert_equal true, body["lines"].last["text_only"]
+  end
+
+  test "searches documents by client name" do
+    create_estimate(client: clients(:one))
+    get api_v1_documents_path, params: { q: clients(:one).name }, headers: auth
+    assert_response :success
+    assert response.parsed_body["documents"].any? { |d| d["title"] == "外壁塗装工事" }
+  end
+
+  test "duplicates a document for another client as a draft" do
+    original = create_estimate(client: clients(:one))
+    other = @tenant.clients.create!(name: "佐藤様邸")
+
+    post duplicate_api_v1_document_path(original), params: { client_id: other.id }, headers: auth, as: :json
+
+    assert_response :created
+    body = response.parsed_body["document"]
+    assert_equal "draft", body["status"]
+    assert_equal other.id, body.dig("client", "id")
+    assert_equal original.total, body["total"]
+  end
+
+  test "saves a source file and lists it on the document" do
+    document = create_estimate(client: clients(:one))
+    file = fixture_file_upload("note.jpg", "image/jpeg")
+
+    post api_v1_document_sources_path(document), params: { file: file }, headers: auth
+    assert_response :created
+    assert_equal "note.jpg", response.parsed_body.dig("source", "filename")
+    assert_equal 1, document.document_sources.count
+
+    get api_v1_document_path(document), headers: auth
+    assert_equal 1, response.parsed_body.dig("document", "sources").size
+  end
+
+  test "creates a photo report from the site photos" do
+    @tenant.update!(edition: "construction", site_photos_enabled: true)
+    site = create_estimate(client: clients(:one))
+    photo = site.site_photos.build(tenant: @tenant, title: "外壁")
+    photo.image.attach(io: File.open(Rails.root.join("test/fixtures/files/note.jpg")), filename: "note.jpg", content_type: "image/jpeg")
+    photo.save!
+
+    get api_v1_document_site_photos_path(site), headers: auth
+    assert_equal [ photo.id ], response.parsed_body["photos"].map { |p| p["id"] }
+
+    post api_v1_photo_reports_path, params: { document_id: site.id, photo_ids: [ photo.id ], title: "完了報告書" }, headers: auth, as: :json
+    assert_response :created
+    assert_equal "完了報告書", response.parsed_body.dig("photo_report", "title")
+    assert_equal 1, response.parsed_body.dig("photo_report", "photo_count")
+  end
+
+  test "updates a draft's lines but not an issued document's" do
+    draft = @tenant.documents.build(kind: "estimate", client: clients(:one), title: "下書き", status: "draft", issue_date: Date.current)
+    draft.document_lines.build(name: "旧", quantity: 1, unit_price: 1000, tax_rate: "standard")
+    draft.save!
+
+    patch api_v1_document_path(draft), params: {
+      document: { lines: [ { name: "新", quantity: 3, unit_price: 2000, tax_rate: "standard" } ] }
+    }, headers: auth, as: :json
+    assert_response :success
+    assert_equal 6_600, response.parsed_body.dig("document", "total")
+    assert_equal [ "新" ], draft.document_lines.reload.map(&:name)
+
+    issued = create_estimate(client: clients(:one))
+    patch api_v1_document_path(issued), params: { document: { title: "変えられない" } }, headers: auth, as: :json
+    assert_response :unprocessable_entity
+  end
+
+  test "delivers an issued document by email" do
+    client = @tenant.clients.create!(name: "送信先", email: "to@example.co.jp")
+    document = create_estimate(client: client)
+
+    post deliver_api_v1_document_path(document), headers: auth, as: :json
+
+    assert_response :success
+    assert_equal "to@example.co.jp", response.parsed_body["delivered_to"]
+    assert document.document_deliveries.where(status: "sent").exists?
+  end
+
+  test "does not leak other tenants' documents" do
+    other_doc = tenants(:two).documents.first
+    get api_v1_document_path(other_doc), headers: auth
+    assert_response :not_found
+  end
+end

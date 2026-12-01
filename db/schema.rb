@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_30_133000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_01_093000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -40,6 +40,20 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_30_133000) do
     t.bigint "blob_id", null: false
     t.string "variation_digest", null: false
     t.index ["blob_id", "variation_digest"], name: "index_active_storage_variant_records_uniqueness", unique: true
+  end
+
+  create_table "api_keys", force: :cascade do |t|
+    t.bigint "tenant_id", null: false
+    t.string "name", null: false
+    t.string "token_digest", null: false
+    t.string "prefix", null: false
+    t.string "scopes", default: [], null: false, array: true
+    t.string "status", default: "active", null: false
+    t.datetime "last_used_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["tenant_id"], name: "index_api_keys_on_tenant_id"
+    t.index ["token_digest"], name: "index_api_keys_on_token_digest", unique: true
   end
 
   create_table "clients", force: :cascade do |t|
@@ -104,6 +118,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_30_133000) do
     t.datetime "updated_at", null: false
     t.index ["tenant_id", "kind", "year_month"], name: "index_document_sequences_on_tenant_id_and_kind_and_year_month", unique: true
     t.index ["tenant_id"], name: "index_document_sequences_on_tenant_id"
+  end
+
+  create_table "document_sources", force: :cascade do |t|
+    t.bigint "tenant_id", null: false
+    t.bigint "document_id", null: false
+    t.string "filename", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["document_id"], name: "index_document_sources_on_document_id"
+    t.index ["tenant_id"], name: "index_document_sources_on_tenant_id"
   end
 
   create_table "document_template_lines", force: :cascade do |t|
@@ -386,6 +410,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_30_133000) do
     t.boolean "html_mail_enabled", default: false, null: false
     t.text "html_mail_link_key_ciphertext"
     t.boolean "site_photos_enabled", default: false, null: false
+    t.boolean "api_enabled", default: false, null: false
     t.index ["stripe_customer_id"], name: "index_tenants_on_stripe_customer_id"
     t.index ["stripe_subscription_id"], name: "index_tenants_on_stripe_subscription_id"
   end
@@ -414,12 +439,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_30_133000) do
 
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
+  add_foreign_key "api_keys", "tenants"
   add_foreign_key "clients", "tenants"
   add_foreign_key "document_deliveries", "documents"
   add_foreign_key "document_deliveries", "tenants"
   add_foreign_key "document_lines", "documents"
   add_foreign_key "document_lines", "items"
   add_foreign_key "document_sequences", "tenants"
+  add_foreign_key "document_sources", "documents"
+  add_foreign_key "document_sources", "tenants"
   add_foreign_key "document_template_lines", "document_templates"
   add_foreign_key "document_template_lines", "items"
   add_foreign_key "document_templates", "tenants"
