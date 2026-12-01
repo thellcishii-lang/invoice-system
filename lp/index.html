@@ -172,6 +172,22 @@ img,svg{max-width:100%}
 .hero-points svg{flex:0 0 20px;margin-top:4px;color:#4cc38a}
 .hero-cta{display:flex;gap:12px;flex-wrap:wrap}
 .hero-note{font-size:.82rem;color:#9db8cc;margin:16px 0 0}
+/* ---------- AI promo ---------- */
+.ai-promo{background:linear-gradient(120deg,#0f2740 0%,#173a5e 55%,#7c2d12 130%);color:#fff}
+.ai-promo .wrap{padding:52px 20px 56px}
+.ai-promo .ap-label{display:inline-block;font-size:.78rem;font-weight:800;letter-spacing:.14em;color:#ffb35c;border:1px solid rgba(255,179,92,.55);border-radius:999px;padding:4px 14px;margin:0 0 16px}
+.ai-promo h2{font-size:2rem;line-height:1.4;margin:0 0 12px;font-weight:900;color:#fff}
+.ai-promo h2 .hl{color:#ffb35c}
+.ai-promo .ap-sub{font-size:1.02rem;line-height:1.95;color:#d7e5f0;margin:0 0 20px;max-width:44em}
+.ai-promo .ap-flow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 22px;font-size:.92rem}
+.ai-promo .ap-flow span{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.22);border-radius:999px;padding:6px 14px}
+.ai-promo .ap-flow i{font-style:normal;color:#ffb35c;font-weight:800}
+.ai-promo .ap-points{list-style:none;margin:0 0 26px;padding:0;display:grid;gap:8px}
+.ai-promo .ap-points li{display:flex;gap:10px;align-items:flex-start;color:#eaf3fa;font-size:.96rem}
+.ai-promo .ap-points svg{flex:0 0 20px;margin-top:4px;color:#4cc38a}
+.ai-promo .ap-cta{display:inline-block;background:#ff7a1a;color:#fff;font-weight:800;text-decoration:none;border-radius:999px;padding:13px 30px;font-size:1rem}
+.ai-promo .ap-cta:hover{background:#f96d0c}
+@media (max-width:640px){.ai-promo h2{font-size:1.55rem}}
 .hero-panel{
   background:#fff;color:#182635;border-radius:16px;box-shadow:var(--shadow-lg);
   padding:26px 26px 22px;
@@ -727,6 +743,28 @@ section.alt .flist{background:var(--bg)}
           <p>入金を記録し、未入金の一覧と月別レポートで請求後のフォローまで。入金が済んだら領収書を発行します。</p>
         </div>
       </div>
+    </div>
+  </section>
+
+  <!-- ================= AI連携 ================= -->
+  <section class="ai-promo" id="ai">
+    <div class="wrap">
+      <p class="ap-label">NEW ・ AI連携</p>
+      <h2>AIに頼めば、<span class="hl">やってくれる。</span></h2>
+      <p class="ap-sub">ノートに書き出した内容を写真に撮って、AIに見せるだけ。「こんな内容でいい？」とAIが確認してから、下書きを作成します。「あの人の請求書とほぼ同じで、この人で作って」も、「送っておいて」も、会話で頼むだけ。画面の操作を覚える時代から、頼む時代へ。</p>
+      <div class="ap-flow">
+        <span>ノートの写真を撮る</span><i>→</i>
+        <span>AIが「こんな内容でいい？」</span><i>→</i>
+        <span>訂正して「作って」</span><i>→</i>
+        <span>確認画面でチェック</span><i>→</i>
+        <span>「送っておいて」</span>
+      </div>
+      <ul class="ap-points">
+        <li><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>どのAIでもつながります。設定でAPIキーを発行して、AI向け取扱説明ページと一緒に渡すだけ</li>
+        <li><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>AIが作るのは下書きまで。発行と送信の最後は人が確認するので、間違えて送る心配がありません</li>
+        <li><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>読み取らせた資料はシステムの「読み込み」に保存され、どの下書きが何から作られたか後から追えます</li>
+      </ul>
+      <a class="ap-cta" href="/ai-manual/">AI向け取扱説明を見る</a>
     </div>
   </section>
 
