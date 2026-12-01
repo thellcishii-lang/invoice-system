@@ -1,0 +1,31 @@
+<h1 class="font-bold text-xl mb-1">発注管理</h1>
+<p class="text-sm text-gray-500 mb-4">現場（見積の件名）ごとに、実際にどこへ・いくらで発注したかを記録します。請求額と発注実績の差が、その現場の収支です。</p>
+
+<div class="space-y-2">
+  <% @sites.each do |site| %>
+    <% billed = site.issued_invoice_total %>
+    <% revenue = billed.positive? ? billed : site.total %>
+    <% balance = revenue - site.actual_order_total %>
+    <%= link_to actual_order_path(site), class: "block bg-white rounded-lg shadow-sm px-4 py-3 hover:bg-gray-50" do %>
+      <div class="flex items-center gap-3 flex-wrap">
+        <span class="font-bold"><%= site.title.presence || "（件名なし）" %></span>
+        <span class="text-sm text-gray-500"><%= site.client.name %></span>
+        <span class="text-sm text-gray-400"><%= site.number %></span>
+        <span class="ml-auto text-sm">
+          <span class="text-gray-600"><%= billed.positive? ? "請求額" : "見積金額" %> ¥<%= number_to_delimited(revenue) %></span>
+          <span class="text-gray-400 mx-1">／</span>
+          <span class="text-gray-600">発注実績 ¥<%= number_to_delimited(site.actual_order_total) %></span>
+          <span class="text-gray-400 mx-1">／</span>
+          <span class="font-bold <%= balance.negative? ? "text-red-600" : "text-gray-800" %>">収支 ¥<%= number_to_delimited(balance) %></span>
+          <% if site.actual_order_unfilled_count.positive? %>
+            <span class="text-amber-600 ml-2">未入力 <%= site.actual_order_unfilled_count %>行</span>
+          <% end %>
+          <span class="text-blue-600 ml-2">開く ›</span>
+        </span>
+      </div>
+    <% end %>
+  <% end %>
+  <% if @sites.empty? %>
+    <p class="text-sm text-gray-400">まだ現場（見積）がありません。</p>
+  <% end %>
+</div>

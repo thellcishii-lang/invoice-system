@@ -78,6 +78,7 @@ Rails.application.routes.draw do
     end
   end
   resources :sites, only: %i[ index create ]
+  resources :actual_orders, only: %i[ index show update ], param: :document_id
   resources :photo_reports, only: %i[ index new create edit update destroy ] do
     collection { get :search_documents }
     member do

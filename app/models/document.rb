@@ -56,6 +56,39 @@ class Document < ApplicationRecord
            dependent: :destroy, inverse_of: :document
   has_many :document_sources, -> { order(:id) },
            dependent: :destroy, inverse_of: :document
+  # 発注管理の実績（明細行経由）
+  has_many :actual_orders, through: :document_lines
+
+  # 変換チェーンの下流にある帳票すべて（見積→発注・納品→請求…）。
+  # 現場（＝見積書）にぶら下がる帳票をまとめて辿るために使う。
+  def descendants
+    result = []
+    queue = conversions.to_a
+    until queue.empty?
+      doc = queue.shift
+      next if result.any? { |d| d.id == doc.id }
+
+      result << doc
+      queue.concat(doc.conversions.to_a)
+    end
+    result
+  end
+
+  # 現場の請求額 = この見積から変換された発行済み請求書の合計。
+  def issued_invoice_total
+    descendants.select { |d| d.kind == "invoice" && d.status == "issued" }.sum(&:total)
+  end
+
+  # 発注実績の合計（未入力の行は0として数える）。
+  def actual_order_total
+    actual_orders.sum { |o| o.amount || 0 }
+  end
+
+  # 発注金額が未入力の明細行の数（文字だけの行は除く）。
+  def actual_order_unfilled_count
+    filled_line_ids = actual_orders.where.not(amount: nil).pluck(:document_line_id)
+    document_lines.reject(&:text_only?).count { |line| !filled_line_ids.include?(line.id) }
+  end
   # この帳票をテンプレートにする定期請求。使われている間は削除できない
   has_many :recurring_schedules, class_name: "RecurringDocument", foreign_key: :template_document_id,
            dependent: :restrict_with_error, inverse_of: :template_document

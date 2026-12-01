@@ -4,6 +4,8 @@ class DocumentLine < ApplicationRecord
 
   belongs_to :document
   belongs_to :item, optional: true
+  # 発注管理の実績（見積の行にだけ付く）
+  has_one :actual_order, dependent: :destroy
 
   validates :name, presence: true
   validates :quantity, numericality: { greater_than: 0 }, unless: :text_only?

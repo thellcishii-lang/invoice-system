@@ -153,11 +153,16 @@
   <% end %>
 
   <% if @document.estimate? && Current.tenant.site_photos_available? %>
-    <div class="mb-8">
+    <div class="mb-8 flex flex-wrap gap-3">
       <%= link_to photos_document_path(@document), class: "inline-flex items-center gap-2 bg-white border rounded-lg px-4 py-3 shadow-sm hover:bg-gray-50" do %>
         <span class="font-bold">現場写真</span>
         <span class="text-sm text-gray-500"><%= @document.site_photos.size %>枚</span>
         <span class="text-sm text-blue-600">画像一覧を開く ›</span>
+      <% end %>
+      <%= link_to actual_order_path(@document), class: "inline-flex items-center gap-2 bg-white border rounded-lg px-4 py-3 shadow-sm hover:bg-gray-50" do %>
+        <span class="font-bold">発注管理</span>
+        <span class="text-sm text-gray-500">発注実績 ¥<%= number_to_delimited(@document.actual_order_total) %></span>
+        <span class="text-sm text-blue-600">収支を見る ›</span>
       <% end %>
     </div>
   <% end %>

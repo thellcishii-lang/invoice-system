@@ -1,0 +1,73 @@
+<div class="mb-4">
+  <%= link_to "‹ 発注管理の一覧", actual_orders_path, class: "text-sm text-blue-600" %>
+</div>
+
+<h1 class="font-bold text-xl mb-1">発注管理</h1>
+<p class="text-sm text-gray-500 mb-4">
+  現場：<span class="font-bold text-gray-700"><%= @document.title.presence || "（件名なし）" %></span>
+  （<%= @document.client.name %>／<%= @document.number %>）
+  <%= link_to "見積を見る ›", document_path(@document), class: "text-blue-600 ml-2" %>
+</p>
+
+<% billed = @document.issued_invoice_total %>
+<% revenue = billed.positive? ? billed : @document.total %>
+<% balance = revenue - @document.actual_order_total %>
+<div class="bg-white rounded-lg shadow-sm p-4 mb-5">
+  <div class="flex flex-wrap gap-x-8 gap-y-2 text-sm">
+    <span>見積金額 <span class="font-bold">¥<%= number_to_delimited(@document.total) %></span></span>
+    <span>請求額（発行済） <span class="font-bold"><%= billed.positive? ? "¥#{number_to_delimited(billed)}" : "—" %></span></span>
+    <span>発注実績 <span class="font-bold">¥<%= number_to_delimited(@document.actual_order_total) %></span></span>
+    <span>収支（<%= billed.positive? ? "請求額" : "見積金額" %> − 発注実績） <span class="font-bold <%= balance.negative? ? "text-red-600" : "" %>">¥<%= number_to_delimited(balance) %></span></span>
+  </div>
+</div>
+
+<div class="bg-white rounded-lg shadow-sm p-4">
+  <p class="text-sm text-gray-500 mb-3">発注金額には原価が初期値で入っています。実際の発注と違う行だけ金額を直して、発注先を選んでください。空欄のままにすると「未入力」として残ります。</p>
+
+  <%= form_with url: actual_order_path(@document), method: :patch do %>
+    <table class="w-full text-sm">
+      <thead>
+        <tr class="border-b text-left text-gray-500">
+          <th class="py-2 pr-2">品名</th>
+          <th class="py-2 pr-2 text-right w-20">数量</th>
+          <th class="py-2 pr-2 text-right w-28">原価単価</th>
+          <th class="py-2 pr-2 text-right w-28">原価合計</th>
+          <th class="py-2 pr-2 w-56">発注先</th>
+          <th class="py-2 text-right w-36">発注金額</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% @lines.each do |line| %>
+          <% if line.text_only? %>
+            <tr class="border-b bg-gray-50">
+              <td colspan="6" class="py-2 pr-2 font-bold text-gray-600"><%= line.name %></td>
+            </tr>
+          <% else %>
+            <% order = line.actual_order %>
+            <tr class="border-b">
+              <td class="py-2 pr-2"><%= line.name %></td>
+              <td class="py-2 pr-2 text-right"><%= number_to_delimited(line.quantity) %><%= line.unit %></td>
+              <td class="py-2 pr-2 text-right"><%= line.cost_unit_price.zero? ? "未入力" : "¥#{number_to_delimited(line.cost_unit_price)}" %></td>
+              <td class="py-2 pr-2 text-right"><%= line.cost_amount.zero? ? "未入力" : "¥#{number_to_delimited(line.cost_amount)}" %></td>
+              <td class="py-2 pr-2">
+                <select name="orders[<%= line.id %>][vendor_id]" class="border rounded px-2 py-1 w-full">
+                  <option value="">未定</option>
+                  <%= options_for_select(@clients.map { |c| [ c.name, c.id ] }, order&.vendor_id) %>
+                </select>
+              </td>
+              <td class="py-2 text-right">
+                <input type="text" inputmode="numeric" name="orders[<%= line.id %>][amount]"
+                       value="<%= order&.amount || (line.cost_amount if line.cost_amount.positive?) %>"
+                       placeholder="未入力" class="border rounded px-2 py-1 w-full text-right">
+              </td>
+            </tr>
+          <% end %>
+        <% end %>
+      </tbody>
+    </table>
+
+    <div class="mt-4 text-right">
+      <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2 rounded">保存する</button>
+    </div>
+  <% end %>
+</div>
