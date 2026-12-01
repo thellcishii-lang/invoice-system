@@ -1,0 +1,52 @@
+<div class="mb-4">
+  <%= link_to "‹ 報告書一覧", photo_reports_path, class: "text-sm text-gray-500 hover:underline" %>
+  <span class="text-gray-300 mx-1">|</span>
+  <%= link_to "現場の画像一覧", photos_document_path(@document), class: "text-sm text-gray-500 hover:underline" %>
+</div>
+
+<h1 class="font-bold text-xl mb-1">写真報告書</h1>
+<p class="text-sm text-gray-500 mb-4">現場：<%= @document.title %> ／ 取引先：<%= @document.client.name %> ／ <%= @report.created_at.strftime("%Y/%m/%d") %>作成</p>
+
+<%= form_with model: @report, url: photo_report_path(@report), method: :patch do |f| %>
+  <input type="hidden" name="page_break_submit" value="1">
+  <div class="bg-white rounded-lg shadow-sm p-4 mb-4 space-y-3">
+    <div class="flex flex-wrap items-center gap-2">
+      <label class="text-sm text-gray-500">タイトル</label>
+      <%= f.text_field :title, class: "border rounded px-3 py-1.5 flex-1 min-w-48" %>
+    </div>
+    <div class="flex flex-wrap items-center gap-2 text-sm">
+      <span class="text-gray-500">並び：</span>
+      <label class="border rounded-full px-3 py-0.5 cursor-pointer"><input type="radio" name="photo_report[layout]" value="grid" <%= "checked" unless @report.single_column? %>> 2列（標準）</label>
+      <label class="border rounded-full px-3 py-0.5 cursor-pointer"><input type="radio" name="photo_report[layout]" value="single" <%= "checked" if @report.single_column? %>> 1列（大きめ・説明が長いとき）</label>
+    </div>
+  </div>
+
+  <p class="text-sm text-gray-500 mb-2">写真は ⠿ をドラッグで並び替えできます（2列の左右の入れ替えもドラッグで）。</p>
+  <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2 mb-4" id="report-items-grid"
+       data-controller="drag-sort"
+       data-drag-sort-url-value="<%= reorder_photo_report_path(@report) %>">
+    <% @items.each_with_index do |item, index| %>
+      <% photo = item.site_photo %>
+      <div class="relative bg-white rounded border p-1.5" data-sort-item data-id="<%= photo.id %>">
+        <%= image_tag url_for(photo.image), class: "w-full h-28 object-cover rounded pointer-events-none", loading: "lazy", alt: "現場写真" %>
+        <span data-drag-handle title="ドラッグで並び替え" class="absolute top-2 left-2 bg-black/55 text-white rounded px-1.5 py-0.5 text-xs leading-none cursor-grab">⠿</span>
+        <span class="absolute top-2 right-2 bg-gray-800/70 text-white rounded-full w-6 h-6 text-xs font-bold flex items-center justify-center"><%= index + 1 %></span>
+        <div class="text-[11px] text-gray-500 truncate mt-1"><%= photo.title.presence || photo.comment.presence || "（見出しなし）" %></div>
+        <label class="flex items-center gap-1 text-[11px] text-gray-600 mt-0.5">
+          <input type="checkbox" name="page_break_ids[]" value="<%= photo.id %>" <%= "checked" if item.page_break? %>> ここから改ページ
+        </label>
+        <label class="flex items-center gap-1 text-[11px] text-red-500">
+          <input type="checkbox" name="remove_ids[]" value="<%= photo.id %>"> 報告書から外す
+        </label>
+      </div>
+    <% end %>
+  </div>
+
+  <div class="flex flex-wrap items-center gap-2 mb-8">
+    <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded">保存する</button>
+    <%= link_to "印刷する", print_photo_report_path(@report), target: "_blank", class: "bg-orange-500 hover:bg-orange-600 text-white px-4 py-2 rounded" %>
+    <%= link_to "写真を選び直す", photos_document_path(@document, report_id: @report.id), class: "border rounded px-4 py-2 bg-white" %>
+  </div>
+<% end %>
+
+<%= button_to "この報告書を削除", photo_report_path(@report), method: :delete, class: "text-red-600 text-sm border border-red-300 rounded px-3 py-1.5 bg-white", data: { turbo_confirm: "報告書を削除しますか？（写真そのものは消えません）" } %>

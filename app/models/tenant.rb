@@ -122,6 +122,7 @@ class Tenant < ApplicationRecord
   has_many :recurring_documents, dependent: :restrict_with_error
   has_many :payments, dependent: :restrict_with_error
   has_many :signup_applications, dependent: :restrict_with_error
+  has_many :photo_reports, dependent: :destroy
 
   validates :name, presence: true
 

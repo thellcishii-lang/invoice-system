@@ -8,6 +8,16 @@ export default class extends Controller {
   connect() {
     this.restripe()
     this.syncTextOnly()
+    document.addEventListener("click", this.closeItemResults)
+  }
+
+  disconnect() {
+    document.removeEventListener("click", this.closeItemResults)
+  }
+
+  closeItemResults = (event) => {
+    if (event.target.closest(".item-search") || event.target.closest(".item-results")) return
+    this.element.querySelectorAll(".item-results").forEach((box) => box.classList.add("hidden"))
   }
 
   // --- 明細行のドラッグ並び替え（保存時にフォームの並び順で position が付け直される） ---
@@ -100,11 +110,51 @@ export default class extends Controller {
     this.restripe()
   }
 
-  itemChanged(event) {
-    const item = this.itemsValue.find((entry) => entry.id === Number(event.target.value))
+  // 品目マスタは打ちながら絞る（数が多くても選べるように）
+  itemSearchInput(event) {
+    const input = event.target
+    const row = input.closest("[data-line-row]")
+    const box = row.querySelector(".item-results")
+    if (!box) return
+    // 選び直すために文字を変えたら、前の選択は解除する（直接入力として扱う）
+    const idField = row.querySelector(".item-id-field")
+    if (idField && idField.value && input.dataset.pickedLabel !== input.value) idField.value = ""
+
+    const query = input.value.trim().toLowerCase()
+    if (!query) {
+      box.classList.add("hidden")
+      box.innerHTML = ""
+      return
+    }
+    const matches = this.itemsValue.filter((item) =>
+      item.name.toLowerCase().includes(query) || (item.code || "").toLowerCase().includes(query)
+    ).slice(0, 20)
+    if (!matches.length) {
+      box.innerHTML = '<div class="px-3 py-2 text-sm text-gray-400">見つかりません（品名に直接入力できます）</div>'
+    } else {
+      box.innerHTML = matches.map((item) =>
+        `<button type="button" class="block w-full text-left px-3 py-2 text-sm hover:bg-blue-50" data-item-pick="${item.id}">` +
+        `<span class="font-medium">${this.escapeHtml(item.name)}</span>` +
+        `<span class="block text-gray-400 text-xs">${this.escapeHtml(item.code || "")}${item.category ? " ・ " + this.escapeHtml(item.category) : ""} ・ ${Number(item.unit_price).toLocaleString()}円</span></button>`
+      ).join("")
+      box.querySelectorAll("[data-item-pick]").forEach((button) =>
+        button.addEventListener("mousedown", (e) => {
+          e.preventDefault()
+          this.pickItem(row, Number(button.dataset.itemPick))
+        })
+      )
+    }
+    box.classList.remove("hidden")
+  }
+
+  pickItem(row, id) {
+    const item = this.itemsValue.find((entry) => entry.id === id)
     if (!item) return
 
-    const row = event.target.closest("[data-line-row]")
+    row.querySelector(".item-id-field").value = item.id
+    const search = row.querySelector(".item-search")
+    search.value = `${item.code || ""} ${item.name}`.trim()
+    search.dataset.pickedLabel = search.value
     row.querySelector("input[name$='[name]']").value = item.name
     row.querySelector("input[name$='[unit_price]']").value = item.unit_price
     const costField = row.querySelector("input[name$='[cost_unit_price]']")
@@ -118,5 +168,12 @@ export default class extends Controller {
       unitSelect.value = item.unit || ""
     }
     row.querySelector("select[name$='[tax_rate]']").value = item.tax_rate
+    const box = row.querySelector(".item-results")
+    if (box) box.classList.add("hidden")
+    this.recalc()
+  }
+
+  escapeHtml(text) {
+    return String(text ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]))
   }
 }

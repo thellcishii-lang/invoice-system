@@ -13,12 +13,12 @@
 
 <div class="screen-actions" style="margin-bottom:12px;">
   <button onclick="window.print()" style="padding:6px 16px;">印刷する</button>
-  <span style="font-size:12px; color:#666;">写真 <%= @photos.size %> 枚（<%= @single_column ? "1列" : "2列" %>）</span>
+  <span style="font-size:12px; color:#666;">写真 <%= @report.photo_report_items.size %> 枚（<%= @report.single_column? ? "1列" : "2列" %>）</span>
 </div>
 
 <div class="photo-report-head">
   <div style="display:flex; justify-content:space-between; align-items:flex-end;">
-    <h1 style="font-size:22px; font-weight:bold; margin:0;">写真報告書</h1>
+    <h1 style="font-size:22px; font-weight:bold; margin:0;"><%= @report.title %></h1>
     <div style="font-size:12px; text-align:right;">
       <div><%= Current.tenant.name %></div>
       <div><%= @report_date.strftime("%Y年%m月%d日") %></div>
@@ -30,11 +30,11 @@
   </table>
 </div>
 
-<% if @photos.empty? %>
+<% if @photo_groups.empty? %>
   <p style="font-size:13px;">写真が選ばれていません。</p>
 <% else %>
   <% @photo_groups.each_with_index do |group, group_index| %>
-    <div class="photo-report-grid<%= " cols-1" if @single_column %>"<% if group_index > 0 %> style="break-before: page; page-break-before: always;"<% end %>>
+    <div class="photo-report-grid<%= " cols-1" if @report.single_column? %>"<% if group_index > 0 %> style="break-before: page; page-break-before: always;"<% end %>>
       <% group.each do |photo| %>
         <figure>
           <%= image_tag url_for(photo.image), alt: "現場写真" %>

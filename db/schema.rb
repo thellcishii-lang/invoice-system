@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_30_101000) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_30_133000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -219,6 +219,28 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_30_101000) do
     t.index ["tenant_id"], name: "index_payments_on_tenant_id"
   end
 
+  create_table "photo_report_items", force: :cascade do |t|
+    t.bigint "photo_report_id", null: false
+    t.bigint "site_photo_id", null: false
+    t.integer "position", default: 0, null: false
+    t.boolean "page_break", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["photo_report_id"], name: "index_photo_report_items_on_photo_report_id"
+    t.index ["site_photo_id"], name: "index_photo_report_items_on_site_photo_id"
+  end
+
+  create_table "photo_reports", force: :cascade do |t|
+    t.bigint "tenant_id", null: false
+    t.bigint "document_id", null: false
+    t.string "title", default: "写真報告書", null: false
+    t.string "layout", default: "grid", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["document_id"], name: "index_photo_reports_on_document_id"
+    t.index ["tenant_id"], name: "index_photo_reports_on_tenant_id"
+  end
+
   create_table "recurring_documents", force: :cascade do |t|
     t.bigint "tenant_id", null: false
     t.bigint "client_id", null: false
@@ -411,6 +433,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_30_101000) do
   add_foreign_key "items", "tenants"
   add_foreign_key "payments", "documents"
   add_foreign_key "payments", "tenants"
+  add_foreign_key "photo_report_items", "photo_reports"
+  add_foreign_key "photo_report_items", "site_photos"
+  add_foreign_key "photo_reports", "documents"
+  add_foreign_key "photo_reports", "tenants"
   add_foreign_key "recurring_documents", "clients"
   add_foreign_key "recurring_documents", "documents", column: "template_document_id"
   add_foreign_key "recurring_documents", "send_templates"

@@ -1,9 +1,12 @@
 require "test_helper"
 
 class ReportsControllerTest < ActionDispatch::IntegrationTest
+  # フィクスチャの帳票は2026年11月基準なので、月が変わっても壊れないよう時間を固定する
   setup do
+    travel_to Date.new(2026, 11, 20)
     sign_in_as(users(:one))
   end
+  teardown { travel_back }
 
   # 税抜単価から合計 11,000 円（単価 10,000 円）などの請求書を作る
   # number を渡すと採番せずその番号を使う（フィクスチャと同月の番号衝突回避）

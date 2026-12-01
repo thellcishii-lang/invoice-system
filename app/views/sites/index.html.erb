@@ -1,0 +1,31 @@
+<h1 class="font-bold text-xl mb-1">現場写真</h1>
+<p class="text-sm text-gray-500 mb-4">現場（見積の件名）ごとに写真が貯まります。現場を押すと、その現場の画像一覧が開きます。</p>
+
+<div class="bg-white rounded-lg shadow-sm p-4 mb-5">
+  <%= form_with url: sites_path, scope: :site, class: "flex flex-wrap items-center gap-2" do |f| %>
+    <%= f.text_field :title, placeholder: "新しい現場名（例：山田様邸 外壁塗装）", class: "border rounded px-3 py-2 flex-1 min-w-64" %>
+    <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded">新しい現場を作る</button>
+  <% end %>
+  <p class="text-xs text-gray-400 mt-2">一覧に無い現場は、ここで名前を書くと作れます（件名だけの見積の下書きができて、取引先や明細は後から見積の編集で入れます）。</p>
+</div>
+
+<div class="space-y-2">
+  <% @sites.each do |site| %>
+    <%= link_to photos_document_path(site), class: "block bg-white rounded-lg shadow-sm px-4 py-3 hover:bg-gray-50" do %>
+      <div class="flex items-center gap-3 flex-wrap">
+        <span class="font-bold"><%= site.title.presence || "（件名なし）" %></span>
+        <span class="text-sm text-gray-500"><%= site.client.name %></span>
+        <span class="text-sm text-gray-400"><%= site.number %></span>
+        <span class="ml-auto text-sm">
+          <span class="text-gray-600">写真 <%= site.site_photos.size %>枚</span>
+          <span class="text-gray-400 mx-1">／</span>
+          <span class="text-gray-600">報告書 <%= site.photo_reports.size %>件</span>
+          <span class="text-blue-600 ml-2">開く ›</span>
+        </span>
+      </div>
+    <% end %>
+  <% end %>
+  <% if @sites.empty? %>
+    <p class="text-sm text-gray-400">まだ現場（見積）がありません。上の欄から新しい現場を作ってください。</p>
+  <% end %>
+</div>

@@ -3,13 +3,16 @@
   <div class="self-center cursor-grab text-gray-400 px-1 select-none" title="ドラッグで並び替え"
        data-action="mousedown->document-lines#armDrag mouseup->document-lines#disarmDrag">⠿</div>
 
-  <div class="w-44">
+  <div class="w-44 relative">
     <%= line_form.label :item_id, "品目マスタ", class: "text-xs text-gray-500" %>
-    <%= line_form.select :item_id,
-          options_for_select(@items.map { |item| [ "#{item.code} #{item.name}", item.id ] }, line_form.object.item_id),
-          { include_blank: "（直接入力）" },
-          class: "block shadow-sm rounded-md border border-gray-400 px-2 py-2 mt-1 w-full",
-          data: { action: "change->document-lines#itemChanged" } %>
+    <% current_item = @items.find { |item| item.id == line_form.object.item_id } %>
+    <input type="text" class="item-search block shadow-sm rounded-md border border-gray-400 px-2 py-2 mt-1 w-full"
+           placeholder="打ち込むと絞られます" autocomplete="off"
+           value="<%= current_item ? "#{current_item.code} #{current_item.name}" : "" %>"
+           data-picked-label="<%= current_item ? "#{current_item.code} #{current_item.name}" : "" %>"
+           data-action="input->document-lines#itemSearchInput focus->document-lines#itemSearchInput">
+    <%= line_form.hidden_field :item_id, class: "item-id-field" %>
+    <div class="item-results absolute z-20 left-0 top-full mt-1 w-72 bg-white border border-gray-300 rounded-md shadow-lg hidden max-h-56 overflow-auto"></div>
   </div>
 
   <div class="flex-1 min-w-40">

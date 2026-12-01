@@ -1,0 +1,112 @@
+<div class="mb-4">
+  <%= link_to "‹ 報告書一覧", photo_reports_path, class: "text-sm text-gray-500 hover:underline" %>
+</div>
+
+<h1 class="font-bold text-xl mb-4">写真報告書の新規作成</h1>
+
+<% if @document.nil? %>
+  <p class="text-sm text-gray-500 mb-2">どの現場（帳票）の報告書ですか？　打ち込むと段々絞られます。</p>
+  <input type="text" id="doc-search" placeholder="件名・帳票番号・取引先で検索" autocomplete="off" autofocus
+         class="border rounded px-3 py-2 w-full max-w-xl bg-white shadow-sm">
+  <div id="doc-results" class="mt-2 space-y-2 max-w-xl"></div>
+
+  <div class="mt-6 bg-white rounded-lg shadow-sm p-4 max-w-xl">
+    <%= form_with url: sites_path, scope: :site, class: "flex flex-wrap items-center gap-2" do |f| %>
+      <input type="hidden" name="after_create" value="new_report">
+      <%= f.text_field :title, id: "new-site-title", placeholder: "新しい現場名", class: "border rounded px-3 py-2 flex-1 min-w-56" %>
+      <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded">この名前で新しい現場を作る</button>
+    <% end %>
+    <p class="text-xs text-gray-400 mt-2">一覧に無い現場は、名前を書くと作れます（件名だけの見積の下書きができます）。</p>
+  </div>
+
+  <script>
+  (function(){
+    var input = document.getElementById('doc-search');
+    var box = document.getElementById('doc-results');
+    var siteTitle = document.getElementById('new-site-title');
+    var timer = null;
+    function escapeHtml(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+    function render(results){
+      if(!results.length){ box.innerHTML = '<p class="text-sm text-gray-400">見つかりません。下の欄から新しい現場を作れます。</p>'; return; }
+      box.innerHTML = results.map(function(r){
+        var label = escapeHtml(r.kind_label) + ' ' + escapeHtml(r.number) + ' ／ ' + escapeHtml(r.title || '（件名なし）') + '（' + escapeHtml(r.client_name) + '）';
+        if(r.selectable){
+          return '<a href="/photo_reports/new?document_id=' + r.root_id + '" class="block bg-white rounded-lg shadow-sm px-4 py-3 hover:bg-gray-50"><span class="font-bold">' + label + '</span><span class="text-sm text-gray-500 ml-2">写真 ' + r.photo_count + '枚</span></a>';
+        }
+        return '<div class="bg-gray-50 rounded-lg px-4 py-3 text-gray-400">' + label + '<span class="text-xs ml-2">見積書に紐づかないため選べません</span></div>';
+      }).join('');
+    }
+    function search(){
+      var q = input.value.trim();
+      siteTitle.value = q;
+      fetch('/photo_reports/search_documents?q=' + encodeURIComponent(q), { headers: { 'Accept': 'application/json' } })
+        .then(function(res){ return res.json(); })
+        .then(render)
+        .catch(function(){ box.innerHTML = ''; });
+    }
+    input.addEventListener('input', function(){ clearTimeout(timer); timer = setTimeout(search, 200); });
+    search();
+  })();
+  </script>
+<% else %>
+  <p class="text-sm text-gray-500 mb-1">現場：<span class="font-bold text-gray-700"><%= @document.title %></span>（<%= @document.client.name %> ／ <%= @document.number %>）
+    <%= link_to "選び直す", new_photo_report_path, class: "text-blue-600 hover:underline ml-2" %></p>
+  <p class="text-sm text-gray-500 mb-3">報告書に入れる写真を、入れたい順にタップしてください（<span id="sp-select-count">0</span>枚）。</p>
+
+  <% if @photos.empty? %>
+    <p class="text-sm text-gray-400 mb-4">この現場にはまだ写真がありません。先に<%= link_to "画像一覧", photos_document_path(@document), class: "text-blue-600 hover:underline" %>から写真を追加してください。</p>
+  <% else %>
+    <div class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-2 mb-4" id="new-report-grid">
+      <% @photos.each do |photo| %>
+        <div class="sp-card relative cursor-pointer select-none" data-id="<%= photo.id %>">
+          <%= image_tag url_for(photo.image), class: "w-full h-24 object-cover rounded border pointer-events-none", loading: "lazy", alt: "現場写真" %>
+          <span class="sp-badge absolute top-1 right-1 hidden bg-orange-500 text-white rounded-full w-6 h-6 text-sm font-bold items-center justify-center"></span>
+          <span class="block text-[11px] text-gray-500 truncate mt-0.5"><%= photo.title.presence || photo.comment.presence || "（見出しなし）" %></span>
+        </div>
+      <% end %>
+    </div>
+
+    <%= form_with url: photo_reports_path, method: :post do %>
+      <input type="hidden" name="document_id" value="<%= @document.id %>">
+      <input type="hidden" name="from_new" value="1">
+      <span id="sp-report-ids"></span>
+      <button type="submit" class="bg-orange-500 hover:bg-orange-600 text-white px-5 py-2 rounded">この内容で報告書を作成</button>
+    <% end %>
+
+    <style>
+      #new-report-grid .sp-card.sp-selected { outline: 3px solid #f97316; outline-offset: -2px; }
+    </style>
+    <script>
+    (function(){
+      var selected = [];
+      function render(){
+        document.querySelectorAll('#new-report-grid .sp-card').forEach(function(card){
+          var badge = card.querySelector('.sp-badge');
+          var idx = selected.indexOf(card.dataset.id);
+          if(idx >= 0){
+            card.classList.add('sp-selected');
+            badge.textContent = idx + 1;
+            badge.classList.remove('hidden'); badge.classList.add('flex');
+          } else {
+            card.classList.remove('sp-selected');
+            badge.classList.add('hidden'); badge.classList.remove('flex');
+          }
+        });
+        document.getElementById('sp-select-count').textContent = selected.length;
+        document.getElementById('sp-report-ids').innerHTML = selected.map(function(id){
+          return '<input type="hidden" name="photo_ids[]" value="' + id + '">';
+        }).join('');
+      }
+      document.querySelectorAll('#new-report-grid .sp-card').forEach(function(card){
+        card.addEventListener('click', function(){
+          var id = card.dataset.id;
+          var idx = selected.indexOf(id);
+          if(idx >= 0) selected.splice(idx, 1); else selected.push(id);
+          render();
+        });
+      });
+      render();
+    })();
+    </script>
+  <% end %>
+<% end %>

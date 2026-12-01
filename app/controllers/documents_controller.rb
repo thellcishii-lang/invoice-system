@@ -1,5 +1,5 @@
 class DocumentsController < ApplicationController
-  before_action :set_document, only: %i[ show edit update destroy print construction_print envelope fax_cover convert duplicate save_as_template photo_report photo_report_print ]
+  before_action :set_document, only: %i[ show edit update destroy print construction_print envelope fax_cover convert duplicate save_as_template photos ]
 
   def index
     @kind = params[:kind] if Document::KINDS.include?(params[:kind])
@@ -127,32 +127,17 @@ class DocumentsController < ApplicationController
     render layout: "print"
   end
 
-  # 現場写真の報告書：入れる写真を選ぶ画面
-  def photo_report
+  # 現場写真の画像一覧ページ（現場＝この見積書。写真はここに貯まる）
+  def photos
     return unless require_site_photos_feature
 
     @folders = @document.site_photo_folders.includes(:site_photos)
     @photos = @document.site_photos.includes(:site_photo_folder, image_attachment: :blob)
-  end
-
-  # 現場写真の報告書（印刷用）：表題＋写真＋コメントだけのシンプルな体裁
-  def photo_report_print
-    return unless require_site_photos_feature
-
-    ids = Array(params[:photo_ids]).map(&:to_i)
-    selected = @document.site_photos.where(id: ids).includes(image_attachment: :blob)
-    @photos = selected.sort_by { |photo| ids.index(photo.id) }
-    # 「ここから改ページ」が付いた写真の手前でグループを分ける（印刷時はグループ単位で改ページする）
-    break_ids = Array(params[:page_break_ids]).map(&:to_i)
-    @photo_groups = [ [] ]
-    @photos.each_with_index do |photo, index|
-      @photo_groups << [] if index > 0 && break_ids.include?(photo.id)
-      @photo_groups.last << photo
+    # 報告書の写真を選び直すときは、その報告書の現在の選択を引き継ぐ
+    if params[:report_id].present?
+      @reselect_report = @document.photo_reports.find_by(id: params[:report_id])
+      @selected_photo_ids = @reselect_report ? @reselect_report.photo_report_items.map(&:site_photo_id) : []
     end
-    @photo_groups.reject!(&:empty?)
-    @single_column = params[:layout] == "single"
-    @report_date = Date.current
-    render layout: "print"
   end
 
   # FAX送り状の印刷（テンプレート指定があれば差し込む）

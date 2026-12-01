@@ -42,8 +42,7 @@ Rails.application.routes.draw do
       get :construction_print
       get :envelope
       get :fax_cover
-      get :photo_report
-      get :photo_report_print
+      get :photos
       post :convert
       post :duplicate
       post :save_as_template
@@ -51,8 +50,18 @@ Rails.application.routes.draw do
     resource :delivery, only: %i[ new create ], controller: "document_deliveries"
     resources :scheduled_deliveries, only: %i[ create ]
     resources :payments, only: %i[ create edit update destroy ]
-    resources :site_photos, only: %i[ create update destroy ]
+    resources :site_photos, only: %i[ create update destroy ] do
+      collection { post :reorder }
+    end
     resources :site_photo_folders, only: %i[ create update destroy ]
+  end
+  resources :sites, only: %i[ index create ]
+  resources :photo_reports, only: %i[ index new create edit update destroy ] do
+    collection { get :search_documents }
+    member do
+      get :print
+      post :reorder
+    end
   end
   resources :recurring_documents, except: %i[ show ]
   resources :unpaid_invoices, only: %i[ index ]

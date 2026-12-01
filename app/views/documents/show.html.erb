@@ -153,7 +153,13 @@
   <% end %>
 
   <% if @document.estimate? && Current.tenant.site_photos_available? %>
-    <%= render "site_photos" %>
+    <div class="mb-8">
+      <%= link_to photos_document_path(@document), class: "inline-flex items-center gap-2 bg-white border rounded-lg px-4 py-3 shadow-sm hover:bg-gray-50" do %>
+        <span class="font-bold">現場写真</span>
+        <span class="text-sm text-gray-500"><%= @document.site_photos.size %>枚</span>
+        <span class="text-sm text-blue-600">画像一覧を開く ›</span>
+      <% end %>
+    </div>
   <% end %>
 
   <% if @document.document_deliveries.any? %>

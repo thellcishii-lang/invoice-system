@@ -1,6 +1,10 @@
 require "test_helper"
 
 class DashboardControllerTest < ActionDispatch::IntegrationTest
+  # フィクスチャの帳票は2026年11月基準なので、月が変わっても壊れないよう時間を固定する
+  setup { travel_to Date.new(2026, 11, 20) }
+  teardown { travel_back }
+
   test "redirects to login when unauthenticated" do
     get root_path
 

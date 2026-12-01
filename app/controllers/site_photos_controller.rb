@@ -12,10 +12,22 @@ class SitePhotosController < ApplicationController
       created += 1 if photo.save
     end
     if created > 0
-      redirect_to @document, notice: "写真を#{created}枚追加しました。"
+      redirect_to photos_document_path(@document), notice: "写真を#{created}枚追加しました。"
     else
-      redirect_to @document, alert: "写真を追加できませんでした。画像ファイルを選んでください。"
+      redirect_to photos_document_path(@document), alert: "写真を追加できませんでした。画像ファイルを選んでください。"
     end
+  end
+
+  # 画像一覧でのドラッグ並び替え（同じ見積書の写真の順番を書き換える）
+  def reorder
+    ids = Array(params[:ids]).map(&:to_i)
+    photos = @document.site_photos.where(id: ids)
+    return head :unprocessable_entity unless photos.size == @document.site_photos.count && ids.size == photos.size
+
+    SitePhoto.transaction do
+      photos.each { |photo| photo.update!(position: ids.index(photo.id)) }
+    end
+    head :ok
   end
 
   def update
@@ -24,13 +36,13 @@ class SitePhotosController < ApplicationController
     photo.comment = params.dig(:site_photo, :comment)
     photo.site_photo_folder = folder_from(params.dig(:site_photo, :site_photo_folder_id))
     photo.save!
-    redirect_to @document, notice: "写真を更新しました。"
+    redirect_to photos_document_path(@document), notice: "写真を更新しました。"
   end
 
   def destroy
     photo = @document.site_photos.find(params[:id])
     photo.destroy
-    redirect_to @document, notice: "写真を削除しました。"
+    redirect_to photos_document_path(@document), notice: "写真を削除しました。"
   end
 
   private
