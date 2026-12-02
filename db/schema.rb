@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_01_093000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_02_090000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -40,6 +40,18 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_093000) do
     t.bigint "blob_id", null: false
     t.string "variation_digest", null: false
     t.index ["blob_id", "variation_digest"], name: "index_active_storage_variant_records_uniqueness", unique: true
+  end
+
+  create_table "actual_orders", force: :cascade do |t|
+    t.bigint "tenant_id", null: false
+    t.bigint "document_line_id", null: false
+    t.bigint "vendor_id"
+    t.integer "amount"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["document_line_id"], name: "index_actual_orders_on_document_line_id", unique: true
+    t.index ["tenant_id"], name: "index_actual_orders_on_tenant_id"
+    t.index ["vendor_id"], name: "index_actual_orders_on_vendor_id"
   end
 
   create_table "api_keys", force: :cascade do |t|
@@ -439,6 +451,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_093000) do
 
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
+  add_foreign_key "actual_orders", "clients", column: "vendor_id"
+  add_foreign_key "actual_orders", "document_lines"
+  add_foreign_key "actual_orders", "tenants"
   add_foreign_key "api_keys", "tenants"
   add_foreign_key "clients", "tenants"
   add_foreign_key "document_deliveries", "documents"
