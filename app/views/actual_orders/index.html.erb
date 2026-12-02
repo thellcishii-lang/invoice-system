@@ -12,11 +12,11 @@
         <span class="text-sm text-gray-500"><%= site.client.name %></span>
         <span class="text-sm text-gray-400"><%= site.number %></span>
         <span class="ml-auto text-sm">
-          <span class="text-gray-600"><%= billed.positive? ? "請求額" : "見積金額" %> ¥<%= number_to_delimited(revenue) %></span>
+          <span class="text-gray-600"><%= billed.positive? ? "請求額" : "見積金額" %> ¥<%= number_with_delimiter(revenue) %></span>
           <span class="text-gray-400 mx-1">／</span>
-          <span class="text-gray-600">発注実績 ¥<%= number_to_delimited(site.actual_order_total) %></span>
+          <span class="text-gray-600">発注実績 ¥<%= number_with_delimiter(site.actual_order_total) %></span>
           <span class="text-gray-400 mx-1">／</span>
-          <span class="font-bold <%= balance.negative? ? "text-red-600" : "text-gray-800" %>">収支 ¥<%= number_to_delimited(balance) %></span>
+          <span class="font-bold <%= balance.negative? ? "text-red-600" : "text-gray-800" %>">収支 ¥<%= number_with_delimiter(balance) %></span>
           <% if site.actual_order_unfilled_count.positive? %>
             <span class="text-amber-600 ml-2">未入力 <%= site.actual_order_unfilled_count %>行</span>
           <% end %>
