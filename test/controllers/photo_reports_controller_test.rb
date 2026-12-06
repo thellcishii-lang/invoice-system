@@ -48,10 +48,12 @@ class PhotoReportsControllerTest < ActionDispatch::IntegrationTest
     second = add_photo
     post photo_reports_path, params: { document_id: @document.id, photo_ids: [ first.id, second.id ] }
     report = PhotoReport.last
+    first_item = report.photo_report_items.find_by(site_photo: first)
+    second_item = report.photo_report_items.find_by(site_photo: second)
 
     patch photo_report_path(report), params: {
       photo_report: { title: "完了報告書", layout: "single" },
-      page_break_submit: "1", page_break_ids: [ second.id ], remove_ids: []
+      page_break_submit: "1", page_break_ids: [ second_item.id ], remove_ids: []
     }
     report.reload
     assert_equal "完了報告書", report.title
@@ -64,7 +66,7 @@ class PhotoReportsControllerTest < ActionDispatch::IntegrationTest
 
     patch photo_report_path(report), params: {
       photo_report: { title: "完了報告書", layout: "single" },
-      page_break_submit: "1", remove_ids: [ first.id ]
+      page_break_submit: "1", remove_ids: [ first_item.id ]
     }
     assert_equal [ second.id ], report.reload.photo_report_items.map(&:site_photo_id)
   end
@@ -86,10 +88,46 @@ class PhotoReportsControllerTest < ActionDispatch::IntegrationTest
     second = add_photo
     post photo_reports_path, params: { document_id: @document.id, photo_ids: [ first.id, second.id ] }
     report = PhotoReport.last
+    first_item = report.photo_report_items.find_by(site_photo: first)
+    second_item = report.photo_report_items.find_by(site_photo: second)
 
-    post reorder_photo_report_path(report), params: { ids: [ second.id, first.id ] }, as: :json
+    post reorder_photo_report_path(report), params: { ids: [ second_item.id, first_item.id ] }, as: :json
     assert_response :success
     assert_equal [ second.id, first.id ], report.reload.photo_report_items.map(&:site_photo_id)
+  end
+
+  def mp4_upload
+    file = Tempfile.new([ "site-video", ".mp4" ])
+    file.binmode
+    file.write("fake mp4 content")
+    file.rewind
+    Rack::Test::UploadedFile.new(file.path, "video/mp4")
+  end
+
+  def add_video(title: nil)
+    post document_site_videos_path(@document), params: { videos: [ mp4_upload ], posters: [ png_upload ] }
+    video = @document.site_videos.last
+    video.update!(title: title) if title
+    video
+  end
+
+  test "creates a report mixing photos and videos in tap order and prints the video as a poster" do
+    photo = add_photo(title: "外壁 完成")
+    video = add_video(title: "足場の動画")
+
+    assert_difference "PhotoReport.count", 1 do
+      post photo_reports_path, params: { document_id: @document.id, media_ids: [ "video:#{video.id}", "photo:#{photo.id}" ], from_new: "1" }
+    end
+    report = PhotoReport.last
+    assert_redirected_to edit_photo_report_path(report)
+    assert_equal [ video.id, nil ], report.photo_report_items.map(&:site_video_id)
+    assert_equal [ nil, photo.id ], report.photo_report_items.map(&:site_photo_id)
+
+    get print_photo_report_path(report)
+    assert_response :success
+    assert_match "足場の動画", response.body
+    assert_match "動画（見積の公開リンクで再生できます）", response.body
+    assert_match "外壁 完成", response.body
   end
 
   test "index lists reports and the new page searches documents" do

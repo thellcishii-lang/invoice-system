@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_02_090000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_07_080001) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -257,13 +257,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_090000) do
 
   create_table "photo_report_items", force: :cascade do |t|
     t.bigint "photo_report_id", null: false
-    t.bigint "site_photo_id", null: false
+    t.bigint "site_photo_id"
     t.integer "position", default: 0, null: false
     t.boolean "page_break", default: false, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.bigint "site_video_id"
     t.index ["photo_report_id"], name: "index_photo_report_items_on_photo_report_id"
     t.index ["site_photo_id"], name: "index_photo_report_items_on_site_photo_id"
+    t.index ["site_video_id"], name: "index_photo_report_items_on_site_video_id"
   end
 
   create_table "photo_reports", force: :cascade do |t|
@@ -374,6 +376,17 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_090000) do
     t.index ["tenant_id"], name: "index_site_photos_on_tenant_id"
   end
 
+  create_table "site_videos", force: :cascade do |t|
+    t.bigint "tenant_id", null: false
+    t.bigint "document_id", null: false
+    t.string "title"
+    t.text "comment"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["document_id"], name: "index_site_videos_on_document_id"
+    t.index ["tenant_id"], name: "index_site_videos_on_tenant_id"
+  end
+
   create_table "tenants", force: :cascade do |t|
     t.string "name", null: false
     t.string "invoice_registration_number"
@@ -423,6 +436,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_090000) do
     t.text "html_mail_link_key_ciphertext"
     t.boolean "site_photos_enabled", default: false, null: false
     t.boolean "api_enabled", default: false, null: false
+    t.boolean "site_videos_100_enabled", default: false, null: false
     t.index ["stripe_customer_id"], name: "index_tenants_on_stripe_customer_id"
     t.index ["stripe_subscription_id"], name: "index_tenants_on_stripe_subscription_id"
   end
@@ -478,6 +492,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_090000) do
   add_foreign_key "payments", "tenants"
   add_foreign_key "photo_report_items", "photo_reports"
   add_foreign_key "photo_report_items", "site_photos"
+  add_foreign_key "photo_report_items", "site_videos"
   add_foreign_key "photo_reports", "documents"
   add_foreign_key "photo_reports", "tenants"
   add_foreign_key "recurring_documents", "clients"
@@ -495,6 +510,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_090000) do
   add_foreign_key "site_photos", "documents"
   add_foreign_key "site_photos", "site_photo_folders"
   add_foreign_key "site_photos", "tenants"
+  add_foreign_key "site_videos", "documents"
+  add_foreign_key "site_videos", "tenants"
   add_foreign_key "units", "tenants"
   add_foreign_key "users", "tenants"
 end

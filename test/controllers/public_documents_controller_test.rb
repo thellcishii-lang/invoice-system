@@ -15,6 +15,25 @@ class PublicDocumentsControllerTest < ActionDispatch::IntegrationTest
     assert_no_match "帳票の詳細に戻る", response.body
   end
 
+  test "public link shows the estimate photos and videos" do
+    tenant = tenants(:one)
+    tenant.update!(edition: "construction", site_photos_enabled: true)
+    document = documents(:estimate_one)
+    photo = document.site_photos.build(tenant: tenant, title: "外壁")
+    photo.image.attach(io: File.open(Rails.root.join("test/fixtures/files/note.jpg")), filename: "note.jpg", content_type: "image/jpeg")
+    photo.save!
+    video = document.site_videos.build(tenant: tenant, title: "基礎工事")
+    video.file.attach(io: File.open(Rails.root.join("test/fixtures/files/site-video.mp4")), filename: "site-video.mp4", content_type: "video/mp4")
+    video.save!
+
+    get public_document_path(document.public_link_token)
+
+    assert_response :success
+    assert_match "現場写真・動画", response.body
+    assert_match "基礎工事", response.body
+    assert_match "<video", response.body
+  end
+
   test "rejects a tampered token" do
     token = documents(:invoice_one).public_link_token
     tampered = token.dup

@@ -194,3 +194,32 @@
 <% end %>
 
 <%= render "documents/stamp_boxes" %>
+
+<%# 公開リンク先（送付先が開く画面）だけ、見積に付けた現場写真・動画も並べる %>
+<% if @public_view && @media_document.present? && @document.tenant.site_photos_available? %>
+  <% media_photos = @media_document.site_photos.includes(image_attachment: :blob) %>
+  <% media_videos = @media_document.site_videos.includes(file_attachment: :blob, poster_attachment: :blob) %>
+  <% if media_photos.any? || media_videos.any? %>
+    <div style="margin-top: 24px; border-top: 2px solid <%= band_color %>; padding-top: 12px;">
+      <h2 style="font-size: 18px; font-weight: bold; margin: 0 0 10px;">現場写真・動画</h2>
+      <% if media_photos.any? %>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px;">
+          <% media_photos.each do |photo| %>
+            <figure style="margin: 0;">
+              <%= image_tag url_for(photo.image), style: "width: 100%; height: 220px; object-fit: cover; border: 1px solid #ddd;", alt: "現場写真" %>
+              <% if photo.title.present? %><figcaption style="font-size: 13px; font-weight: bold; margin-top: 4px;"><%= photo.title %></figcaption><% end %>
+              <% if photo.comment.present? %><figcaption style="font-size: 12px; color: #444; white-space: pre-wrap;"><%= photo.comment %></figcaption><% end %>
+            </figure>
+          <% end %>
+        </div>
+      <% end %>
+      <% media_videos.each do |video| %>
+        <div style="margin-bottom: 14px;">
+          <video src="<%= url_for(video.file) %>" <% if video.poster.attached? %>poster="<%= url_for(video.poster) %>"<% end %> controls preload="metadata" playsinline style="width: 100%; max-height: 420px; background: #000; border: 1px solid #ddd;"></video>
+          <% if video.title.present? %><div style="font-size: 13px; font-weight: bold; margin-top: 4px;"><%= video.title %></div><% end %>
+          <% if video.comment.present? %><div style="font-size: 12px; color: #444; white-space: pre-wrap;"><%= video.comment %></div><% end %>
+        </div>
+      <% end %>
+    </div>
+  <% end %>
+<% end %>

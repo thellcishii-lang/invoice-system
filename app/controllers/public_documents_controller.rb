@@ -10,6 +10,10 @@ class PublicDocumentsController < ApplicationController
     # 送付先が開いたことを記録する（フィルターの「送付先の閲覧」で使う）
     @document.update_column(:public_viewed_at, Time.current) if @document.public_viewed_at.nil?
 
+    # 現場写真・動画があれば、リンク先の帳票の下に並べる
+    # （変換先の帳票でも、現場＝元の見積書のものを見せる）
+    @media_document = @document.root_estimate
+
     @public_view = true
     render "documents/print", layout: "print"
   end

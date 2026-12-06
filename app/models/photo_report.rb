@@ -18,22 +18,33 @@ class PhotoReport < ApplicationRecord
     layout == "single"
   end
 
-  # 印刷用: 「ここから改ページ」の写真の手前でグループに分ける
+  # 印刷用: 「ここから改ページ」の明細の手前でグループに分ける（写真・動画混在可）
   def photo_groups
     groups = [ [] ]
-    photo_report_items.includes(site_photo: { image_attachment: :blob }).each_with_index do |item, index|
+    photo_report_items.includes(site_photo: { image_attachment: :blob },
+                                site_video: { file_attachment: :blob, poster_attachment: :blob })
+                      .each_with_index do |item, index|
       groups << [] if index > 0 && item.page_break?
-      groups.last << item.site_photo
+      groups.last << item
     end
     groups.reject(&:empty?)
   end
 
   # 選択された写真（順番つき）で明細を作り直す
   def replace_photos!(photos)
+    replace_media!(photos.map { |photo| [ :photo, photo ] })
+  end
+
+  # 写真・動画をタップした順に明細を作り直す。
+  # media は [ :photo, SitePhoto ] / [ :video, SiteVideo ] の配列。
+  def replace_media!(media)
     transaction do
       photo_report_items.destroy_all
-      photos.each_with_index do |photo, index|
-        photo_report_items.create!(site_photo: photo, position: index)
+      media.each_with_index do |(kind, record), index|
+        attrs = { position: index }
+        attrs[:site_photo] = record if kind == :photo
+        attrs[:site_video] = record if kind == :video
+        photo_report_items.create!(attrs)
       end
     end
   end

@@ -51,17 +51,29 @@
 <% else %>
   <p class="text-sm text-gray-500 mb-1">現場：<span class="font-bold text-gray-700"><%= @document.title %></span>（<%= @document.client.name %> ／ <%= @document.number %>）
     <%= link_to "選び直す", new_photo_report_path, class: "text-blue-600 hover:underline ml-2" %></p>
-  <p class="text-sm text-gray-500 mb-3">報告書に入れる写真を、入れたい順にタップしてください（<span id="sp-select-count">0</span>枚）。</p>
+  <p class="text-sm text-gray-500 mb-3">報告書に入れる写真・動画を、入れたい順にタップしてください（<span id="sp-select-count">0</span>件）。</p>
 
-  <% if @photos.empty? %>
-    <p class="text-sm text-gray-400 mb-4">この現場にはまだ写真がありません。先に<%= link_to "画像一覧", photos_document_path(@document), class: "text-blue-600 hover:underline" %>から写真を追加してください。</p>
+  <% if @photos.empty? && @videos.empty? %>
+    <p class="text-sm text-gray-400 mb-4">この現場にはまだ写真・動画がありません。先に<%= link_to "画像一覧", photos_document_path(@document), class: "text-blue-600 hover:underline" %>から写真・動画を追加してください。</p>
   <% else %>
     <div class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-2 mb-4" id="new-report-grid">
       <% @photos.each do |photo| %>
-        <div class="sp-card relative cursor-pointer select-none" data-id="<%= photo.id %>">
+        <div class="sp-card relative cursor-pointer select-none" data-media-key="photo:<%= photo.id %>">
           <%= image_tag url_for(photo.image), class: "w-full h-24 object-cover rounded border pointer-events-none", loading: "lazy", alt: "現場写真" %>
           <span class="sp-badge absolute top-1 right-1 hidden bg-orange-500 text-white rounded-full w-6 h-6 text-sm font-bold items-center justify-center"></span>
           <span class="block text-[11px] text-gray-500 truncate mt-0.5"><%= photo.title.presence || photo.comment.presence || "（見出しなし）" %></span>
+        </div>
+      <% end %>
+      <% @videos.each do |video| %>
+        <div class="sp-card relative cursor-pointer select-none" data-media-key="video:<%= video.id %>">
+          <% if video.poster.attached? %>
+            <%= image_tag url_for(video.poster), class: "w-full h-24 object-cover rounded border pointer-events-none", loading: "lazy", alt: "現場動画" %>
+          <% elsif video.file.attached? %>
+            <video src="<%= url_for(video.file) %>" preload="metadata" class="w-full h-24 object-cover rounded border pointer-events-none"></video>
+          <% end %>
+          <span class="absolute inset-0 flex items-center justify-center pointer-events-none"><span class="bg-black/55 text-white rounded-full w-8 h-8 flex items-center justify-center text-sm">▶</span></span>
+          <span class="sp-badge absolute top-1 right-1 hidden bg-orange-500 text-white rounded-full w-6 h-6 text-sm font-bold items-center justify-center"></span>
+          <span class="block text-[11px] text-gray-500 truncate mt-0.5">動画<%= video.title.present? ? " ・ #{video.title.truncate(12)}" : "" %></span>
         </div>
       <% end %>
     </div>
@@ -82,7 +94,7 @@
       function render(){
         document.querySelectorAll('#new-report-grid .sp-card').forEach(function(card){
           var badge = card.querySelector('.sp-badge');
-          var idx = selected.indexOf(card.dataset.id);
+          var idx = selected.indexOf(card.dataset.mediaKey);
           if(idx >= 0){
             card.classList.add('sp-selected');
             badge.textContent = idx + 1;
@@ -93,15 +105,15 @@
           }
         });
         document.getElementById('sp-select-count').textContent = selected.length;
-        document.getElementById('sp-report-ids').innerHTML = selected.map(function(id){
-          return '<input type="hidden" name="photo_ids[]" value="' + id + '">';
+        document.getElementById('sp-report-ids').innerHTML = selected.map(function(key){
+          return '<input type="hidden" name="media_ids[]" value="' + key + '">';
         }).join('');
       }
       document.querySelectorAll('#new-report-grid .sp-card').forEach(function(card){
         card.addEventListener('click', function(){
-          var id = card.dataset.id;
-          var idx = selected.indexOf(id);
-          if(idx >= 0) selected.splice(idx, 1); else selected.push(id);
+          var key = card.dataset.mediaKey;
+          var idx = selected.indexOf(key);
+          if(idx >= 0) selected.splice(idx, 1); else selected.push(key);
           render();
         });
       });

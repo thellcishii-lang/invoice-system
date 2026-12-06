@@ -53,6 +53,7 @@ Rails.application.routes.draw do
     resources :site_photos, only: %i[ create update destroy ] do
       collection { post :reorder }
     end
+    resources :site_videos, only: %i[ create update destroy ]
     resources :site_photo_folders, only: %i[ create update destroy ]
     resources :document_sources, only: %i[ create destroy ]
   end
@@ -75,6 +76,7 @@ Rails.application.routes.draw do
         end
         resources :sources, only: %i[ index show create ], controller: "document_sources"
         resources :site_photos, only: %i[ index ]
+        resources :site_videos, only: %i[ index ]
       end
       resources :photo_reports, only: %i[ show create update ]
     end

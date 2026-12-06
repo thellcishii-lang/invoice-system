@@ -52,6 +52,9 @@ class Document < ApplicationRecord
            dependent: :destroy, inverse_of: :document
   has_many :site_photos, -> { order(:position, :id) },
            dependent: :destroy, inverse_of: :document
+  # 現場動画（見積書＝現場。現場写真オプションの内側）
+  has_many :site_videos, -> { order(:id) },
+           dependent: :destroy, inverse_of: :document
   has_many :photo_reports, -> { order(created_at: :desc, id: :desc) },
            dependent: :destroy, inverse_of: :document
   has_many :document_sources, -> { order(:id) },
@@ -221,6 +224,21 @@ class Document < ApplicationRecord
             total: result.total, tax_breakdown: result.breakdown)
     recalculate_payment_status!
     self
+  end
+
+  # 変換チェーンをたどって現場（元の見積書）に解決する。
+  # 見積書自身なら自分を返す。見積書にたどり着かなければ nil。
+  def root_estimate
+    current = self
+    seen = {}
+    while current
+      return current if current.estimate?
+      break if seen[current.id]
+
+      seen[current.id] = true
+      current = current.converted_from
+    end
+    nil
   end
 
   # 公開リンク（リンク共有）用。署名付きIDで、ログインなしに印刷画面を

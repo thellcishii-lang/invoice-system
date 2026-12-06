@@ -133,10 +133,11 @@ class DocumentsController < ApplicationController
 
     @folders = @document.site_photo_folders.includes(:site_photos)
     @photos = @document.site_photos.includes(:site_photo_folder, image_attachment: :blob)
-    # 報告書の写真を選び直すときは、その報告書の現在の選択を引き継ぐ
+    @videos = @document.site_videos.includes(file_attachment: :blob, poster_attachment: :blob)
+    # 報告書の写真・動画を選び直すときは、その報告書の現在の選択を引き継ぐ
     if params[:report_id].present?
       @reselect_report = @document.photo_reports.find_by(id: params[:report_id])
-      @selected_photo_ids = @reselect_report ? @reselect_report.photo_report_items.map(&:site_photo_id) : []
+      @selected_media_keys = @reselect_report ? @reselect_report.photo_report_items.map { |item| item.video? ? "video:#{item.site_video_id}" : "photo:#{item.site_photo_id}" } : []
     end
   end
 

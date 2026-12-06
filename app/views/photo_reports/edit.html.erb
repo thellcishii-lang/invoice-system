@@ -28,16 +28,26 @@
        data-drag-sort-url-value="<%= reorder_photo_report_path(@report) %>">
     <% @items.each_with_index do |item, index| %>
       <% photo = item.site_photo %>
-      <div class="relative bg-white rounded border p-1.5" data-sort-item data-id="<%= photo.id %>">
-        <%= image_tag url_for(photo.image), class: "w-full h-28 object-cover rounded pointer-events-none", loading: "lazy", alt: "現場写真" %>
+      <% video = item.site_video %>
+      <div class="relative bg-white rounded border p-1.5" data-sort-item data-id="<%= item.id %>">
+        <% if item.video? %>
+          <% if video.poster.attached? %>
+            <%= image_tag url_for(video.poster), class: "w-full h-28 object-cover rounded pointer-events-none", loading: "lazy", alt: "現場動画" %>
+          <% elsif video.file.attached? %>
+            <video src="<%= url_for(video.file) %>" preload="metadata" class="w-full h-28 object-cover rounded pointer-events-none"></video>
+          <% end %>
+          <span class="absolute top-2 left-8 bg-black/55 text-white rounded px-1.5 py-0.5 text-xs leading-none">▶ 動画</span>
+        <% else %>
+          <%= image_tag url_for(photo.image), class: "w-full h-28 object-cover rounded pointer-events-none", loading: "lazy", alt: "現場写真" %>
+        <% end %>
         <span data-drag-handle title="ドラッグで並び替え" class="absolute top-2 left-2 bg-black/55 text-white rounded px-1.5 py-0.5 text-xs leading-none cursor-grab">⠿</span>
         <span class="absolute top-2 right-2 bg-gray-800/70 text-white rounded-full w-6 h-6 text-xs font-bold flex items-center justify-center"><%= index + 1 %></span>
-        <div class="text-[11px] text-gray-500 truncate mt-1"><%= photo.title.presence || photo.comment.presence || "（見出しなし）" %></div>
+        <div class="text-[11px] text-gray-500 truncate mt-1"><%= item.title.presence || item.comment.presence || "（見出しなし）" %></div>
         <label class="flex items-center gap-1 text-[11px] text-gray-600 mt-0.5">
-          <input type="checkbox" name="page_break_ids[]" value="<%= photo.id %>" <%= "checked" if item.page_break? %>> ここから改ページ
+          <input type="checkbox" name="page_break_ids[]" value="<%= item.id %>" <%= "checked" if item.page_break? %>> ここから改ページ
         </label>
         <label class="flex items-center gap-1 text-[11px] text-red-500">
-          <input type="checkbox" name="remove_ids[]" value="<%= photo.id %>"> 報告書から外す
+          <input type="checkbox" name="remove_ids[]" value="<%= item.id %>"> 報告書から外す
         </label>
       </div>
     <% end %>

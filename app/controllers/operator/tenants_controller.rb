@@ -11,6 +11,10 @@ module Operator
         tenant.update!(site_photos_enabled: params.dig(:tenant, :site_photos_enabled) == "true")
         redirect_to operator_root_path,
                     notice: "#{tenant.name} の現場写真を #{tenant.site_photos_enabled? ? 'ON' : 'OFF'} にしました。"
+      elsif params[:tenant]&.key?(:site_videos_100_enabled)
+        tenant.update!(site_videos_100_enabled: params.dig(:tenant, :site_videos_100_enabled) == "true")
+        redirect_to operator_root_path,
+                    notice: "#{tenant.name} の動画100本枠を #{tenant.site_videos_100_enabled? ? 'ON' : 'OFF'} にしました。"
       else
         redirect_to operator_root_path, alert: "切り替える項目がありません。"
       end

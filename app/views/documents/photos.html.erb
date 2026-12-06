@@ -5,7 +5,7 @@
 </div>
 
 <h1 class="font-bold text-xl mb-1">現場写真：<%= @document.title %></h1>
-<p class="text-sm text-gray-500 mb-4"><%= @document.number %> ／ 取引先：<%= @document.client.name %> ／ <%= @photos.size %>枚</p>
+<p class="text-sm text-gray-500 mb-4"><%= @document.number %> ／ 取引先：<%= @document.client.name %> ／ <%= @photos.size %>枚 ／ 動画<%= @videos.size %>本</p>
 
 <div id="album-root" data-reselect-report-id="<%= @reselect_report&.id %>">
   <div class="mb-3 flex flex-wrap items-center gap-2">
@@ -51,9 +51,10 @@
   <div class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-2" id="site-photo-grid"
        data-controller="drag-sort"
        data-drag-sort-url-value="<%= reorder_document_site_photos_path(@document) %>"
-       data-initial-selection="<%= (@selected_photo_ids || []).to_json %>">
+       data-initial-selection="<%= (@selected_media_keys || []).to_json %>">
     <% @photos.each do |photo| %>
       <div class="sp-card relative text-left cursor-pointer select-none" data-sort-item data-id="<%= photo.id %>"
+           data-kind="photo" data-media-key="photo:<%= photo.id %>"
            data-folder="<%= photo.site_photo_folder_id || 'none' %>"
            data-full="<%= url_for(photo.image) %>"
            data-title="<%= photo.title %>"
@@ -72,6 +73,67 @@
   <% if @photos.empty? %>
     <p class="text-sm text-gray-400">まだ写真がありません。「カメラで撮る・写真を追加」から、現場で撮った写真を入れてください。</p>
   <% end %>
+
+  <h2 class="font-bold text-lg mt-6 mb-1">現場動画</h2>
+  <p class="text-sm text-gray-500 mb-3">
+    <%= @videos.size %>本 ／ 上限 <%= Current.tenant.site_video_limit %>本（あと<%= Current.tenant.site_videos_remaining %>本）
+    <% if Current.tenant.site_videos_100_enabled? %>
+      （100本枠：ON）
+    <% else %>
+      （現場写真オプション内に10本まで。100本枠（月額1,000円）の追加は運営へご連絡ください）
+    <% end %>
+  </p>
+  <% unless SiteVideo.storage_ready? %>
+    <p class="text-sm text-red-600 bg-red-50 border border-red-200 rounded px-3 py-2 mb-3">動画の保存先（Cloudflare R2）がまだ設定されていません。動画の追加は設定が終わるまでできません。</p>
+  <% end %>
+
+  <%= form_with url: document_site_videos_path(@document), multipart: true, id: "site-video-upload", class: "mb-3 flex flex-wrap items-center gap-2" do %>
+    <input type="file" name="videos[]" id="site-video-files" multiple accept="video/*" class="text-sm">
+    <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white text-sm px-4 py-2 rounded">動画を追加</button>
+    <span class="text-xs text-gray-400">スマホで撮った動画もそのまま選べます（代表フレームを自動で切り出します）</span>
+  <% end %>
+
+  <div class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-2" id="site-video-grid">
+    <% @videos.each do |video| %>
+      <div class="sp-card sv-card relative text-left cursor-pointer select-none" data-kind="video"
+           data-media-key="video:<%= video.id %>" data-id="<%= video.id %>"
+           data-full="<%= video.file.attached? ? url_for(video.file) : '' %>"
+           data-poster="<%= video.poster.attached? ? url_for(video.poster) : '' %>"
+           data-title="<%= video.title %>" data-comment="<%= video.comment %>"
+           data-update-url="<%= document_site_video_path(@document, video) %>">
+        <% if video.poster.attached? %>
+          <%= image_tag url_for(video.poster), class: "w-full h-24 object-cover rounded border pointer-events-none", loading: "lazy", alt: "現場動画" %>
+        <% elsif video.file.attached? %>
+          <video src="<%= url_for(video.file) %>" preload="metadata" class="w-full h-24 object-cover rounded border pointer-events-none"></video>
+        <% end %>
+        <span class="absolute inset-0 flex items-center justify-center pointer-events-none"><span class="bg-black/55 text-white rounded-full w-8 h-8 flex items-center justify-center text-sm">▶</span></span>
+        <span class="sp-badge absolute top-1 right-1 hidden bg-orange-500 text-white rounded-full w-6 h-6 text-sm font-bold items-center justify-center"></span>
+        <span class="block text-[11px] text-gray-500 truncate mt-0.5">動画<% if video.title.present? %> ・ <%= video.title.truncate(12) %><% end %></span>
+      </div>
+    <% end %>
+  </div>
+  <% if @videos.empty? %>
+    <p class="text-sm text-gray-400">まだ動画がありません。「動画を追加」から、現場で撮った動画を入れてください。</p>
+  <% end %>
+
+  <div id="sv-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 p-4">
+    <div class="bg-white rounded-lg max-w-3xl w-full max-h-full overflow-auto p-4">
+      <div class="flex justify-end">
+        <button type="button" id="sv-modal-close" class="text-gray-500 text-xl leading-none px-2">✕</button>
+      </div>
+      <video id="sv-modal-video" class="w-full rounded" controls preload="metadata" playsinline></video>
+      <%= form_with url: "#", method: :patch, id: "sv-edit-form", class: "mt-3 space-y-2" do %>
+        <input type="text" name="site_video[title]" id="sv-edit-title" placeholder="見出し（報告書で動画の上に大きく出ます）" class="w-full border rounded px-2 py-1.5 text-sm font-bold">
+        <textarea name="site_video[comment]" id="sv-edit-comment" rows="3" placeholder="説明（見出しの下に出ます）" class="w-full border rounded px-2 py-1.5 text-sm"></textarea>
+        <div class="flex items-center gap-2">
+          <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white text-sm px-3 py-1.5 rounded">保存する</button>
+        </div>
+      <% end %>
+      <%= form_with url: "#", method: :delete, id: "sv-delete-form", class: "mt-2" do %>
+        <button type="submit" class="text-red-600 text-sm border border-red-300 rounded px-3 py-1" onclick="return confirm('この動画を削除しますか？')">動画を削除</button>
+      <% end %>
+    </div>
+  </div>
 
   <details class="mt-4 text-sm">
     <summary class="cursor-pointer text-gray-500">フォルダの管理</summary>
@@ -135,13 +197,13 @@
       document.querySelectorAll('.sp-filter').forEach(function(b){ b.classList.remove('bg-gray-800', 'text-white'); });
       btn.classList.add('bg-gray-800', 'text-white');
       var f = btn.dataset.filter;
-      document.querySelectorAll('.sp-card').forEach(function(card){
+      document.querySelectorAll('#site-photo-grid .sp-card').forEach(function(card){
         card.style.display = (f === 'all' || card.dataset.folder === f) ? '' : 'none';
       });
     });
   });
 
-  // 報告書の選択モード（タップした順に番号が付く）
+  // 報告書の選択モード（タップした順に番号が付く。写真・動画共通）
   var selecting = false;
   var selected = [];
   try { selected = JSON.parse(grid.dataset.initialSelection || '[]').map(String); } catch(e) { selected = []; }
@@ -150,7 +212,7 @@
   function renderSelection(){
     document.querySelectorAll('.sp-card').forEach(function(card){
       var badge = card.querySelector('.sp-badge');
-      var idx = selected.indexOf(card.dataset.id);
+      var idx = selected.indexOf(card.dataset.mediaKey);
       if(idx >= 0){
         card.classList.add('sp-selected');
         badge.textContent = idx + 1;
@@ -161,8 +223,8 @@
       }
     });
     document.getElementById('sp-select-count').textContent = selected.length;
-    document.getElementById('sp-report-ids').innerHTML = selected.map(function(id){
-      return '<input type="hidden" name="photo_ids[]" value="' + id + '">';
+    document.getElementById('sp-report-ids').innerHTML = selected.map(function(key){
+      return '<input type="hidden" name="media_ids[]" value="' + key + '">';
     }).join('');
   }
   function setSelecting(on){
@@ -184,10 +246,14 @@
   document.querySelectorAll('.sp-card').forEach(function(card){
     card.addEventListener('click', function(){
       if(selecting){
-        var id = card.dataset.id;
-        var idx = selected.indexOf(id);
-        if(idx >= 0) selected.splice(idx, 1); else selected.push(id);
+        var key = card.dataset.mediaKey;
+        var idx = selected.indexOf(key);
+        if(idx >= 0) selected.splice(idx, 1); else selected.push(key);
         renderSelection();
+        return;
+      }
+      if(card.dataset.kind === 'video'){
+        if(window.openVideoModal) window.openVideoModal(card);
         return;
       }
       img.src = card.dataset.full;
@@ -236,6 +302,77 @@
       };
       image.onerror = function(){ URL.revokeObjectURL(url); resolve(file); };
       image.src = url;
+    });
+  }
+})();
+
+// 現場動画：拡大モーダルと、アップロード前の代表フレーム切り出し
+(function(){
+  var modal = document.getElementById('sv-modal');
+  var video = document.getElementById('sv-modal-video');
+  if(!modal) return;
+  function closeModal(){
+    video.pause();
+    video.removeAttribute('src');
+    video.load();
+    modal.classList.add('hidden'); modal.classList.remove('flex');
+  }
+  window.openVideoModal = function(card){
+    video.src = card.dataset.full;
+    if(card.dataset.poster) video.poster = card.dataset.poster;
+    document.getElementById('sv-edit-title').value = card.dataset.title || '';
+    document.getElementById('sv-edit-comment').value = card.dataset.comment || '';
+    document.getElementById('sv-edit-form').action = card.dataset.updateUrl;
+    document.getElementById('sv-delete-form').action = card.dataset.updateUrl;
+    modal.classList.remove('hidden'); modal.classList.add('flex');
+  };
+  document.getElementById('sv-modal-close').addEventListener('click', closeModal);
+  modal.addEventListener('click', function(e){ if(e.target === modal) closeModal(); });
+
+  var form = document.getElementById('site-video-upload');
+  if(form){
+    form.addEventListener('submit', function(e){
+      var input = document.getElementById('site-video-files');
+      if(!input || !input.files.length) return;
+      e.preventDefault();
+      var fd = new FormData(form);
+      fd.delete('videos[]');
+      var jobs = Array.prototype.map.call(input.files, function(f){
+        return capturePoster(f).then(function(poster){
+          fd.append('videos[]', f, f.name);
+          if(poster) fd.append('posters[]', poster, f.name.replace(/\.[^.]+$/, '.jpg'));
+        });
+      });
+      Promise.all(jobs).then(function(){
+        fetch(form.action, { method: 'POST', body: fd }).then(function(){ location.reload(); }).catch(function(){ form.submit(); });
+      }).catch(function(){ form.submit(); });
+    });
+  }
+  // 動画の先頭付近のフレームを JPEG に切り出す（失敗したら poster 無しで送る）
+  function capturePoster(file){
+    return new Promise(function(resolve){
+      if(!file.type || file.type.indexOf('video/') !== 0) return resolve(null);
+      var url = URL.createObjectURL(file);
+      var v = document.createElement('video');
+      v.muted = true; v.playsInline = true; v.preload = 'auto';
+      var timer = setTimeout(function(){ URL.revokeObjectURL(url); resolve(null); }, 8000);
+      function done(poster){ clearTimeout(timer); URL.revokeObjectURL(url); resolve(poster); }
+      v.onloadedmetadata = function(){
+        try { v.currentTime = Math.min(0.5, (v.duration || 1) * 0.1); } catch(e){ done(null); }
+      };
+      v.onseeked = function(){
+        try {
+          var maxW = 640;
+          var ratio = Math.min(1, maxW / (v.videoWidth || maxW));
+          var canvas = document.createElement('canvas');
+          canvas.width = Math.round((v.videoWidth || 640) * ratio);
+          canvas.height = Math.round((v.videoHeight || 360) * ratio);
+          canvas.getContext('2d').drawImage(v, 0, 0, canvas.width, canvas.height);
+          canvas.toBlob(function(b){ done(b); }, 'image/jpeg', 0.8);
+        } catch(e){ done(null); }
+      };
+      v.onerror = function(){ done(null); };
+      v.src = url;
     });
   }
 })();

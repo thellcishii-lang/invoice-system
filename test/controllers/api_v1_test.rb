@@ -163,6 +163,23 @@ class ApiV1Test < ActionDispatch::IntegrationTest
     assert_equal 1, response.parsed_body.dig("photo_report", "photo_count")
   end
 
+  test "lists site videos with the limit and remaining count" do
+    @tenant.update!(edition: "construction", site_photos_enabled: true)
+    site = create_estimate(client: clients(:one))
+    video = site.site_videos.build(tenant: @tenant, title: "基礎工事")
+    video.file.attach(io: File.open(Rails.root.join("test/fixtures/files/site-video.mp4")), filename: "site-video.mp4", content_type: "video/mp4")
+    video.poster.attach(io: File.open(Rails.root.join("test/fixtures/files/note.jpg")), filename: "note.jpg", content_type: "image/jpeg")
+    video.save!
+
+    get api_v1_document_site_videos_path(site), headers: auth
+    assert_response :success
+    assert_equal [ video.id ], response.parsed_body["videos"].map { |v| v["id"] }
+    assert_equal 10, response.parsed_body["limit"]
+    assert_equal 9, response.parsed_body["remaining"]
+    assert_equal "video/mp4", response.parsed_body["videos"].first["content_type"]
+    assert response.parsed_body["videos"].first["poster_url"].present?
+  end
+
   test "renames a photo report through the api, blank title falls back to the dated display" do
     @tenant.update!(edition: "construction", site_photos_enabled: true)
     site = create_estimate(client: clients(:one))

@@ -13,7 +13,7 @@
 
 <div class="screen-actions" style="margin-bottom:12px;">
   <button onclick="window.print()" style="padding:6px 16px;">印刷する</button>
-  <span style="font-size:12px; color:#666;">写真 <%= @report.photo_report_items.size %> 枚（<%= @report.single_column? ? "1列" : "2列" %>）</span>
+  <span style="font-size:12px; color:#666;">写真・動画 <%= @report.photo_report_items.size %> 件（<%= @report.single_column? ? "1列" : "2列" %>）</span>
 </div>
 
 <div class="photo-report-head">
@@ -35,12 +35,27 @@
 <% else %>
   <% @photo_groups.each_with_index do |group, group_index| %>
     <div class="photo-report-grid<%= " cols-1" if @report.single_column? %>"<% if group_index > 0 %> style="break-before: page; page-break-before: always;"<% end %>>
-      <% group.each do |photo| %>
-        <figure>
-          <%= image_tag url_for(photo.image), alt: "現場写真" %>
-          <% if photo.title.present? %><div class="photo-title"><%= photo.title %></div><% end %>
-          <% if photo.comment.present? %><div class="photo-desc"><%= photo.comment %></div><% end %>
-        </figure>
+      <% group.each do |item| %>
+        <% if item.video? %>
+          <% video = item.site_video %>
+          <figure>
+            <% if video.poster.attached? %>
+              <%= image_tag url_for(video.poster), alt: "現場動画" %>
+            <% else %>
+              <div style="width: 100%; height: 300px; background: #222; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 48px; border: 1px solid #ddd;">▶</div>
+            <% end %>
+            <div style="font-size: 12px; color: #b45309; font-weight: bold; margin-top: 4px;">▶ 動画（見積の公開リンクで再生できます）</div>
+            <% if video.title.present? %><div class="photo-title"><%= video.title %></div><% end %>
+            <% if video.comment.present? %><div class="photo-desc"><%= video.comment %></div><% end %>
+          </figure>
+        <% else %>
+          <% photo = item.site_photo %>
+          <figure>
+            <%= image_tag url_for(photo.image), alt: "現場写真" %>
+            <% if photo.title.present? %><div class="photo-title"><%= photo.title %></div><% end %>
+            <% if photo.comment.present? %><div class="photo-desc"><%= photo.comment %></div><% end %>
+          </figure>
+        <% end %>
       <% end %>
     </div>
   <% end %>

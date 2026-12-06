@@ -36,6 +36,25 @@ class Tenant < ApplicationRecord
     construction? && site_photos_enabled?
   end
 
+  # 現場動画は現場写真オプションの内側（オプション契約者だけが使える）。
+  # 枠はオプション内に10本まで。100本枠（月額1,000円）の追加オプションが
+  # ON なら100本まで。オプション未契約のテナントは写真も動画も使えない。
+  def site_videos_available?
+    site_photos_available?
+  end
+
+  def site_video_limit
+    site_videos_100_enabled? ? 100 : 10
+  end
+
+  def site_video_count
+    SiteVideo.where(tenant_id: id).count
+  end
+
+  def site_videos_remaining
+    [ site_video_limit - site_video_count, 0 ].max
+  end
+
   # HTMLメールの利用可否は html_mail_enabled カラム（boolean, 初期値 false）で
   # テナントごとに切り替える。運営コンソールから ON にしたテナントだけが
   # 作成・送信画面を使える（年払い特典の対象テナントを ON にする運用）。
