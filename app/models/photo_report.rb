@@ -5,8 +5,14 @@ class PhotoReport < ApplicationRecord
            dependent: :destroy, inverse_of: :photo_report
   has_many :site_photos, through: :photo_report_items
 
-  validates :title, presence: true
   validates :layout, inclusion: { in: %w[ grid single ] }
+
+  before_validation :normalize_title
+
+  # 名前は自由なテキストでいつでも書き換えられる。空のときは日付つきの既定表示にする。
+  def display_title
+    title.presence || "写真報告書（#{(created_at || Time.current).strftime('%Y/%m/%d')}）"
+  end
 
   def single_column?
     layout == "single"
@@ -30,5 +36,11 @@ class PhotoReport < ApplicationRecord
         photo_report_items.create!(site_photo: photo, position: index)
       end
     end
+  end
+
+  private
+
+  def normalize_title
+    self.title = title.to_s.strip
   end
 end

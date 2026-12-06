@@ -110,6 +110,16 @@
 <li>印刷画面のURL（<code>urls.print</code>）を提示する。</li>
 </ol>
 
+<h3>型D：品目マスタの初期登録（最初の設定）</h3>
+<p>例：「うちの品目のリストがあるから、マスタに入れて」</p>
+<ol>
+<li>利用者の品目リストを読み込みに保存する（作法1）。</li>
+<li>リストを読み取り、品名・単価・原価・単位・税率の一覧を利用者に提示して確認・訂正してもらう（作法2）。</li>
+<li>確認が取れたら <code>POST /api/v1/items/bulk</code> で一括登録する（body: <code>{ items: [{ name, unit_price, cost_price, unit, tax_rate, description }] }</code>）。品目コード（I+6桁）は自動採番される。登録は下書きではなく即反映されるので、登録前に必ず確認を取ること。</li>
+<li>結果を報告する：作られた品目はコード付きで、失敗したものは理由付きで返す（同じ名前が既にある場合は既存コードを添えて失敗になるので、その品目は既存のものを使う）。</li>
+<li>1件だけなら <code>POST /api/v1/items</code>（body: <code>{ item: {...} }</code>）で登録する。</li>
+</ol>
+
 <h2>4. API仕様の要約</h2>
 <p>すべて <code>/api/v1</code> 配下。JSONで返す。エラーは <code>{ error: { code, message } }</code> の形で、message は日本語の説明。</p>
 <table>
@@ -118,6 +128,8 @@
 <tr><td><code>GET /clients?q=</code></td><td>read</td><td>取引先の検索（名前・かな）</td></tr>
 <tr><td><code>POST /clients</code></td><td>write</td><td>取引先の登録（name必須、email等）</td></tr>
 <tr><td><code>GET /items?q=</code></td><td>read</td><td>品目マスタの検索（名前・コード I+6桁）。単価・原価・単位・税率を返す</td></tr>
+<tr><td><code>POST /items</code></td><td>write</td><td>品目の登録（name必須。コードは自動採番 I+6桁。同じ名前が既にある場合は失敗し、既存コードを返す）</td></tr>
+<tr><td><code>POST /items/bulk</code></td><td>write</td><td>品目のリストを一括登録（body: <code>{ items: [...] }</code>）。作れたものと失敗したものを分けて返す。1件の失敗で全体は落とさない</td></tr>
 <tr><td><code>GET /documents?kind=&amp;status=&amp;q=</code></td><td>read</td><td>帳票の検索。kind は estimate / purchase_order / delivery / invoice / receipt、status は draft / issued</td></tr>
 <tr><td><code>GET /documents/:id</code></td><td>read</td><td>帳票の詳細（明細・読み込み資料・URL付き）</td></tr>
 <tr><td><code>POST /documents</code></td><td>write</td><td>下書きを作成。body: <code>{ document: { kind, client_id または client_name, title, issue_date, due_date, notes, lines: [{ item_id, name, quantity, unit, unit_price, tax_rate, text_only }] } }</code></td></tr>
@@ -130,6 +142,7 @@
 <tr><td><code>GET /documents/:document_id/site_photos</code></td><td>read</td><td>現場写真の一覧（建築版・現場写真オプション）</td></tr>
 <tr><td><code>POST /photo_reports</code></td><td>write</td><td>写真報告書を作成。body: <code>{ document_id, photo_ids: [...], title, layout }</code>（layout は grid=2列 / single=1列）</td></tr>
 <tr><td><code>GET /photo_reports/:id</code></td><td>read</td><td>報告書の情報と印刷URL</td></tr>
+<tr><td><code>PATCH /photo_reports/:id</code></td><td>write</td><td>報告書の名前（title）・レイアウトを変更。title は自由なテキストで、空にすると「写真報告書（日付）」と表示される</td></tr>
 </table>
 <p>レート制限は1キーあたり毎分120リクエスト。明細の税率（tax_rate）は <code>standard</code>（10%）/ <code>reduced</code>（8%）/ <code>exempt</code>（非課税）。文字だけの行は <code>text_only: true</code>（数量・単価なし、金額に数えない）。</p>
 

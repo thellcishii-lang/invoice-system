@@ -65,7 +65,9 @@ Rails.application.routes.draw do
     namespace :v1 do
       resource :ping, only: %i[ show ]
       resources :clients, only: %i[ index show create ]
-      resources :items, only: %i[ index ]
+      resources :items, only: %i[ index create ] do
+        collection { post :bulk }
+      end
       resources :documents, only: %i[ index show create update ] do
         member do
           post :duplicate
@@ -74,7 +76,7 @@ Rails.application.routes.draw do
         resources :sources, only: %i[ index show create ], controller: "document_sources"
         resources :site_photos, only: %i[ index ]
       end
-      resources :photo_reports, only: %i[ show create ]
+      resources :photo_reports, only: %i[ show create update ]
     end
   end
   resources :sites, only: %i[ index create ]

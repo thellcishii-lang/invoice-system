@@ -27,11 +27,29 @@ class Api::V1::PhotoReportsController < Api::BaseController
     render json: { photo_report: report_payload(report) }
   end
 
+  # 名前の自由変更（タイトル・レイアウト）。空のタイトルは日付つきの既定表示になる。
+  def update
+    return unless require_scope(:write)
+
+    report = current_tenant.photo_reports.find(params.expect(:id))
+    report.update!(update_attrs)
+    render json: { photo_report: report_payload(report) }
+  end
+
   private
+
+  def update_attrs
+    nested = params[:photo_report]
+    if nested.is_a?(ActionController::Parameters)
+      nested.permit(:title, :layout).to_h
+    else
+      { title: params[:title], layout: params[:layout] }.compact
+    end
+  end
 
   def report_payload(report)
     {
-      id: report.id, title: report.title, layout: report.layout,
+      id: report.id, title: report.display_title, layout: report.layout,
       document_id: report.document_id, photo_count: report.photo_report_items.size,
       photo_ids: report.photo_report_items.map(&:site_photo_id),
       urls: { edit: edit_photo_report_url(report), print: print_photo_report_url(report) },

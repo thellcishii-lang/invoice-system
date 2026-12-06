@@ -2,15 +2,15 @@
   <h1 class="font-bold text-xl">写真報告書</h1>
   <%= link_to "新規作成", new_photo_report_path, class: "bg-orange-500 hover:bg-orange-600 text-white text-sm px-4 py-2 rounded" %>
 </div>
-<p class="text-sm text-gray-500 mb-4">作った報告書の一覧です。押すと、写真の選び直し・並び替え・印刷ができます。</p>
+<p class="text-sm text-gray-500 mb-4">作った報告書の一覧です。押すと、名前の変更・写真の選び直し・並び替え・印刷ができます。</p>
 
 <div class="space-y-2">
   <% @reports.each do |report| %>
     <%= link_to edit_photo_report_path(report), class: "block bg-white rounded-lg shadow-sm px-4 py-3 hover:bg-gray-50" do %>
       <div class="flex items-center gap-3 flex-wrap">
-        <span class="font-bold"><%= report.document.title.presence || "（件名なし）" %></span>
+        <span class="font-bold"><%= report.display_title %></span>
+        <span class="text-sm text-gray-600"><%= report.document.title.presence || "（件名なし）" %></span>
         <span class="text-sm text-gray-500"><%= report.document.client.name %></span>
-        <span class="text-sm text-gray-600"><%= report.title %></span>
         <span class="ml-auto text-sm text-gray-600">
           写真 <%= report.photo_report_items.size %>枚
           <span class="text-gray-400 mx-1">／</span>

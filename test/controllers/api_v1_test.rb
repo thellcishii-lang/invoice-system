@@ -57,6 +57,47 @@ class ApiV1Test < ActionDispatch::IntegrationTest
     assert response.parsed_body["items"].any? { |i| i["code"] == items(:one).code }
   end
 
+  test "read-only key cannot create items" do
+    post api_v1_items_path, params: { item: { name: "新規品目", unit_price: 1000 } }, headers: auth(@read_token), as: :json
+    assert_response :forbidden
+  end
+
+  test "creates an item with an auto-assigned code" do
+    post api_v1_items_path, params: { item: { name: "外壁塗装", unit_price: 12000, unit: "㎡", tax_rate: "standard" } }, headers: auth, as: :json
+    assert_response :created
+    body = response.parsed_body["item"]
+    assert_equal "I000003", body["code"]
+    assert_equal "外壁塗装", body["name"]
+    assert_equal 12000, body["unit_price"]
+  end
+
+  test "does not register a duplicate item name" do
+    post api_v1_items_path, params: { item: { name: items(:one).name, unit_price: 1000 } }, headers: auth, as: :json
+    assert_response :unprocessable_entity
+    assert_match items(:one).code, response.parsed_body.dig("error", "message")
+    assert_equal 2, @tenant.items.count
+  end
+
+  test "bulk-creates items and reports only the failures" do
+    post bulk_api_v1_items_path, params: {
+      items: [
+        { name: "屋根塗装", unit_price: 8000, unit: "㎡" },
+        { name: "足場組立", unit_price: 1500, unit: "㎡" },
+        { name: "", unit_price: 100 },
+        { name: items(:one).name, unit_price: 100 },
+        { name: "屋根塗装", unit_price: 9000, unit: "㎡" }
+      ]
+    }, headers: auth, as: :json
+
+    assert_response :success
+    body = response.parsed_body
+    assert_equal %w[ I000003 I000004 ], body["items"].map { |i| i["code"] }
+    assert_equal [ 2, 3, 4 ], body["failed"].map { |f| f["index"] }
+    assert_match items(:one).code, body["failed"].find { |f| f["index"] == 3 }["errors"].join
+    # 失敗した品目でコード番号は消費されない
+    assert_equal 4, @tenant.items.count
+  end
+
   test "creates a draft document from lines and computes totals" do
     client = clients(:one)
     post api_v1_documents_path, params: {
@@ -120,6 +161,28 @@ class ApiV1Test < ActionDispatch::IntegrationTest
     assert_response :created
     assert_equal "完了報告書", response.parsed_body.dig("photo_report", "title")
     assert_equal 1, response.parsed_body.dig("photo_report", "photo_count")
+  end
+
+  test "renames a photo report through the api, blank title falls back to the dated display" do
+    @tenant.update!(edition: "construction", site_photos_enabled: true)
+    site = create_estimate(client: clients(:one))
+    photo = site.site_photos.build(tenant: @tenant, title: "外壁")
+    photo.image.attach(io: File.open(Rails.root.join("test/fixtures/files/note.jpg")), filename: "note.jpg", content_type: "image/jpeg")
+    photo.save!
+
+    post api_v1_photo_reports_path, params: { document_id: site.id, photo_ids: [ photo.id ], title: "完了報告書" }, headers: auth, as: :json
+    report_id = response.parsed_body.dig("photo_report", "id")
+
+    patch api_v1_photo_report_path(report_id), params: { photo_report: { title: "足場解体後の確認" } }, headers: auth, as: :json
+    assert_response :success
+    assert_equal "足場解体後の確認", response.parsed_body.dig("photo_report", "title")
+
+    patch api_v1_photo_report_path(report_id), params: { title: "" }, headers: auth, as: :json
+    assert_response :success
+    assert_match(/写真報告書（\d{4}\/\d{2}\/\d{2}）/, response.parsed_body.dig("photo_report", "title"))
+
+    patch api_v1_photo_report_path(report_id), params: { photo_report: { title: "読み取り専用では変えられない" } }, headers: auth(@read_token), as: :json
+    assert_response :forbidden
   end
 
   test "updates a draft's lines but not an issued document's" do

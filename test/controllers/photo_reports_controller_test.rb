@@ -138,4 +138,27 @@ class PhotoReportsControllerTest < ActionDispatch::IntegrationTest
     end
     assert SitePhoto.exists?(photo.id)
   end
+
+  test "update renames the report to any free text, and a blank title falls back to the dated display" do
+    photo = add_photo
+    post photo_reports_path, params: { document_id: @document.id, photo_ids: [ photo.id ] }
+    report = PhotoReport.last
+
+    patch photo_report_path(report), params: { photo_report: { title: "屋根工事 完了報告 2026-12", layout: "grid" } }
+    assert_response :redirect
+    assert_equal "屋根工事 完了報告 2026-12", report.reload.title
+    assert_equal "屋根工事 完了報告 2026-12", report.display_title
+
+    patch photo_report_path(report), params: { photo_report: { title: "   ", layout: "grid" } }
+    assert_response :redirect
+    assert_equal "", report.reload.title
+    assert_match(/写真報告書（\d{4}\/\d{2}\/\d{2}）/, report.display_title)
+
+    get photo_reports_path
+    assert_response :success
+    assert_match report.display_title, response.body
+    get print_photo_report_path(report)
+    assert_response :success
+    assert_match report.display_title, response.body
+  end
 end
