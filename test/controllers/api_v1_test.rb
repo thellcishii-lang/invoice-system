@@ -51,6 +51,59 @@ class ApiV1Test < ActionDispatch::IntegrationTest
     assert_equal [ "鈴木工務店" ], response.parsed_body["clients"].map { |c| c["name"] }
   end
 
+  test "does not expose client contact info through the api" do
+    post api_v1_clients_path, params: { client: {
+      name: "連絡先あり商事", name_kana: "レンラクサキアリショウジ",
+      postal_code: "100-0001", address: "東京都千代田区1-1",
+      phone: "03-9999-9999", email: "private@example.co.jp",
+      contact_person: "担当者", fax_number: "03-9999-9998",
+      payment_terms: "月末締め", registration_number: "T9999999999999"
+    } }, headers: auth, as: :json
+    assert_response :created
+    created = response.parsed_body["client"]
+    assert_equal %w[ id name name_kana ].sort, created.keys.sort
+    assert_not_includes response.body, "private@example.co.jp"
+    assert_not_includes response.body, "03-9999-9999"
+
+    get api_v1_client_path(created["id"]), headers: auth
+    assert_response :success
+    assert_equal %w[ id name name_kana ].sort, response.parsed_body["client"].keys.sort
+
+    get api_v1_clients_path, params: { q: "連絡先あり" }, headers: auth
+    assert_response :success
+    assert_equal %w[ id name name_kana ].sort, response.parsed_body["clients"].first.keys.sort
+    assert_not_includes response.body, "東京都千代田区"
+  end
+
+  test "does not expose client contact info nested in documents" do
+    document = create_estimate(client: clients(:one))
+
+    get api_v1_documents_path, headers: auth
+    listed = response.parsed_body["documents"].find { |d| d["id"] == document.id }
+    assert_equal %w[ id name name_kana ].sort, listed["client"].keys.sort
+    assert_not_includes response.body, clients(:one).email
+    assert_not_includes response.body, clients(:one).phone
+    assert_not_includes response.body, clients(:one).address
+
+    get api_v1_document_path(document), headers: auth
+    assert_equal %w[ id name name_kana ].sort, response.parsed_body.dig("document", "client").keys.sort
+    assert_not_includes response.body, clients(:one).email
+  end
+
+  test "creates a document with only a client id" do
+    client = clients(:one)
+    post api_v1_documents_path, params: {
+      document: { kind: "estimate", client_id: client.id, title: "IDだけ指定の見積",
+                  lines: [ { name: "作業費", quantity: 1, unit_price: 5000, tax_rate: "standard" } ] }
+    }, headers: auth, as: :json
+
+    assert_response :created
+    body = response.parsed_body["document"]
+    assert_equal client.id, body.dig("client", "id")
+    assert_equal client.name, body.dig("client", "name")
+    assert_not_includes response.body, client.email
+  end
+
   test "searches items by name and code" do
     get api_v1_items_path, params: { q: items(:one).code }, headers: auth
     assert_response :success
@@ -226,7 +279,10 @@ class ApiV1Test < ActionDispatch::IntegrationTest
     post deliver_api_v1_document_path(document), headers: auth, as: :json
 
     assert_response :success
-    assert_equal "to@example.co.jp", response.parsed_body["delivered_to"]
+    # 送信先メールアドレスはレスポンスに出さない（顧客の連絡先は窓口から読めない）。
+    assert_nil response.parsed_body["delivered_to"]
+    assert_not_includes response.body, "to@example.co.jp"
+    assert response.parsed_body["delivery_id"].present?
     assert document.document_deliveries.where(status: "sent").exists?
   end
 

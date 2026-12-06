@@ -121,7 +121,9 @@ class Api::V1::DocumentsController < Api::BaseController
 
     delivery = document.attempt_delivery!(channel: "email", recipient: recipient)
     if delivery&.sent?
-      render json: { document: document_payload(document.reload), delivered_to: recipient, delivery_id: delivery.id }
+      # delivered_to（送信先メールアドレス）は返さない。AI窓口からは
+      # 顧客の連絡先を読めないようにするため。送信先は窓口側で解決済み。
+      render json: { document: document_payload(document.reload), delivery_id: delivery.id }
     else
       render_error("delivery_failed", "送信できませんでした: #{delivery&.error_message}", :unprocessable_entity)
     end
@@ -147,7 +149,8 @@ class Api::V1::DocumentsController < Api::BaseController
     payload = {
       id: document.id, kind: document.kind, kind_label: document.kind_label,
       number: document.number, title: document.title, status: document.status,
-      client: { id: document.client.id, name: document.client.name },
+      # 帳票にネストする顧客情報も名前（と読みがな）・IDだけ。連絡先は出さない。
+      client: { id: document.client.id, name: document.client.name, name_kana: document.client.name_kana },
       issue_date: document.issue_date, due_date: document.due_date,
       subtotal: document.subtotal, tax_amount: document.tax_amount, total: document.total,
       urls: { show: document_url(document), print: print_document_url(document) }

@@ -29,11 +29,14 @@ class Api::V1::ClientsController < Api::BaseController
     params.expect(client: %i[name name_kana postal_code address phone fax_number email contact_person payment_terms registration_number])
   end
 
+  # AI窓口からは顧客の連絡先を読めないようにする。返すのは見積書に載る
+  # 名前（と読みがな）と、見積作成時に指定するIDだけ。電話番号・メール
+  # アドレス・住所・担当者名・支払条件・登録番号・FAXは返さない。
+  # 見積の送信先メールアドレスも、窓口側で解決するためAIは知らなくてよい
+  # （DocumentsController#deliver を参照）。
   def client_payload(client)
     {
-      id: client.id, name: client.name, name_kana: client.name_kana,
-      postal_code: client.postal_code, address: client.address,
-      phone: client.phone, email: client.email, contact_person: client.contact_person
+      id: client.id, name: client.name, name_kana: client.name_kana
     }
   end
 end
