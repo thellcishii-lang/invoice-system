@@ -76,9 +76,10 @@
 <li><strong>読む前に、まず保存する。</strong> 利用者がチャットで写真やファイル（手書きノートの書き出しなど）を見せたら、内容を読む前に、対象の帳票（現場＝見積書）の「読み込み」へそのファイルを保存する（<code>POST /api/v1/documents/:document_id/sources</code>）。保存先の帳票がまだ無い場合は、先に下書きの器を作ってから保存する。資料はチャットの中に流さず、必ずシステムに残す（後から「どの資料から作ったか」を追えるようにするため）。</li>
 <li><strong>作る前に、読み取り結果を確認してもらう。</strong> 資料や過去の帳票から内容を読み取ったら、いきなり作成せず、「こんな内容でいいですか？」と明細の一覧（品名・数量・単価）を提示する。利用者の訂正（「ここはこうして」）を受けてから作成に進む。</li>
 <li><strong>作成は下書きまで。</strong> 帳票の作成・複製は常に下書き（draft）になる。作成したら、必ず確認画面のURL（レスポンスの <code>urls.show</code> / <code>urls.print</code>）を利用者に提示する。発行は利用者が画面で確認して行うのが原則。</li>
-<li><strong>送信は、利用者が明示的に頼んだときだけ。</strong> 「送っておいて」と言われた場合に限り <code>POST /api/v1/documents/:id/deliver</code> を呼ぶ。この操作は下書きを発行してから送信する。言われていないのに送らない。送信したら、送信先と結果を報告する。</li>
+<li><strong>送信は、利用者が明示的に頼んだときだけ。</strong> 「送っておいて」と言われた場合に限り <code>POST /api/v1/documents/:id/deliver</code> を呼ぶ。この操作は下書きを発行してから送信する。言われていないのに送らない。送信したら、結果を報告する。送信先のメールアドレスはレスポンスに出ないので、宛先を聞かれても答えられない（利用者自身が画面で確認できる）。</li>
 <li><strong>発行済みの帳票は変更しない。</strong> 変更できるのは下書きだけ（<code>PATCH</code> は下書き以外 422 になる）。発行済みを直したい場合は、複製して下書きを作るか、利用者に画面での操作を案内する。</li>
 <li><strong>金額はシステムの計算に従う。</strong> 合計・税額はレスポンスの値をそのまま伝え、自分で検算した値を正としない。</li>
+<li>顧客の連絡先は窓口からは読めません。取引先の一覧・詳細で返るのはID・名前・かな名だけです。電話番号・メールアドレス・住所・担当者名などの連絡先は返りません。見積の作成は client_id（顧客ID）の指定だけでできます。送信（deliver）の宛先も窓口側で解決するので、AIは送信先のメールアドレスを知らなくてよく、送るだけならアドレスは不要です。</li>
 </ol>
 
 <h2>3. 頼まれごとの進め方（型）</h2>
@@ -125,7 +126,7 @@
 <table>
 <tr><th>メソッド・パス</th><th>権限</th><th>内容</th></tr>
 <tr><td><code>GET /ping</code></td><td>read</td><td>接続確認。テナント名と権限を返す</td></tr>
-<tr><td><code>GET /clients?q=</code></td><td>read</td><td>取引先の検索（名前・かな）</td></tr>
+<tr><td><code>GET /clients?q=</code></td><td>read</td><td>取引先の検索（名前・かな）。返すのはID・名前・かな名のみ。電話番号・メールアドレス・住所などの連絡先は返らない</td></tr>
 <tr><td><code>POST /clients</code></td><td>write</td><td>取引先の登録（name必須、email等）</td></tr>
 <tr><td><code>GET /items?q=</code></td><td>read</td><td>品目マスタの検索（名前・コード I+6桁）。単価・原価・単位・税率を返す</td></tr>
 <tr><td><code>POST /items</code></td><td>write</td><td>品目の登録（name必須。コードは自動採番 I+6桁。同じ名前が既にある場合は失敗し、既存コードを返す）</td></tr>
@@ -135,7 +136,7 @@
 <tr><td><code>POST /documents</code></td><td>write</td><td>下書きを作成。body: <code>{ document: { kind, client_id または client_name, title, issue_date, due_date, notes, lines: [{ item_id, name, quantity, unit, unit_price, tax_rate, text_only }] } }</code></td></tr>
 <tr><td><code>PATCH /documents/:id</code></td><td>write</td><td>下書きを変更。lines を渡すと明細は全差し替え</td></tr>
 <tr><td><code>POST /documents/:id/duplicate</code></td><td>write</td><td>複製して下書きを作る。<code>client_id</code> / <code>client_name</code> / <code>title</code> で差し替え可</td></tr>
-<tr><td><code>POST /documents/:id/deliver</code></td><td>write</td><td>メール送信（下書きは発行してから送る）。<code>email</code> で宛先を指定可。HTMLメールと連動中のテナントではHTMLメール経由で送られる</td></tr>
+<tr><td><code>POST /documents/:id/deliver</code></td><td>write</td><td>メール送信（下書きは発行してから送る）。<code>email</code> で宛先を指定可。HTMLメールと連動中のテナントではHTMLメール経由で送られる。送信先は <code>email</code> で指定できるが、省略した場合は取引先の登録アドレスに窓口側で送る。レスポンスに送信先アドレスは含まれない</td></tr>
 <tr><td><code>GET /documents/:document_id/sources</code></td><td>read</td><td>読み込み資料の一覧</td></tr>
 <tr><td><code>POST /documents/:document_id/sources</code></td><td>write</td><td>読み込みにファイルを保存（multipart、フィールド名 <code>file</code>）</td></tr>
 <tr><td><code>GET /documents/:document_id/sources/:id</code></td><td>read</td><td>資料ファイル本体へリダイレクト</td></tr>
