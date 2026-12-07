@@ -42,6 +42,24 @@ class SettingsControllerTest < ActionDispatch::IntegrationTest
     assert_equal "TS-", other.document_number_prefix
   end
 
+  test "saves the fiscal year end month" do
+    sign_in_as(users(:one))
+
+    patch setting_path, params: { tenant: { fiscal_year_end_month: "12" } }
+
+    assert_redirected_to setting_path
+    assert_equal 12, tenants(:one).reload.fiscal_year_end_month
+  end
+
+  test "rejects a fiscal year end month outside 1..12" do
+    sign_in_as(users(:one))
+
+    patch setting_path, params: { tenant: { fiscal_year_end_month: "13" } }
+
+    assert_response :unprocessable_entity
+    assert_equal 3, tenants(:one).reload.fiscal_year_end_month
+  end
+
   test "saves the envelope print settings" do
     sign_in_as(users(:one))
 

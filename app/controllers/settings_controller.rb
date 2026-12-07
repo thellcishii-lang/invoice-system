@@ -61,6 +61,10 @@ class SettingsController < ApplicationController
     permitted.delete(:html_mail_link_key) if permitted[:html_mail_link_key].blank?
 
     unless @tenant.update(permitted)
+      # 失敗時の再描画では _api_keys パーシャルが @api_keys を、
+      # ログイン情報欄が @user を使うので、ここで用意する
+      @api_keys = Current.tenant.api_keys.order(:id)
+      @user = Current.user
       return render :show, status: :unprocessable_entity
     end
 
@@ -103,6 +107,7 @@ class SettingsController < ApplicationController
                                 document_number_prefix tax_rounding tax_display
                                 document_color document_striped document_pattern
                                 envelope_size envelope_direction envelope_sender envelope_logo
+                                fiscal_year_end_month
                                 smtp_host smtp_port smtp_username smtp_password smtp_from_address
                                 html_mail_link_key api_enabled ])
     end

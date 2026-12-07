@@ -35,6 +35,12 @@ class ReportsController < ApplicationController
     @month_cost = @invoices.sum(&:cost_total)
     @month_gross_profit = @invoices.sum(&:gross_profit)
 
+    # 年間レポートの期の選択肢（現在の期とその前の2期）
+    @period_options = [ tenant.current_fiscal_year, tenant.current_fiscal_year - 1,
+                        tenant.current_fiscal_year - 2 ].map do |year|
+      [ tenant.fiscal_year_label(year), year ]
+    end
+
     respond_to do |format|
       format.html
       format.pdf do
@@ -52,7 +58,65 @@ class ReportsController < ApplicationController
     end
   end
 
+  # 年間レポート（期ごとのPDF）。period は期首の年（例：決算月3月なら
+  # period=2026 が 2026年度 = 2026-04〜2027-03）。
+  def annual
+    tenant = Current.tenant
+    period = parse_period(params[:period])
+    range = tenant.fiscal_year_range(period)
+    invoices = tenant.documents.invoice.issued
+      .where(issue_date: range)
+      .includes(:client, :payments, :document_lines)
+      .order(:issue_date, :id)
+
+    months = (0..11).map do |i|
+      month = range.begin >> i
+      month_invoices = invoices.select { |document| document.issue_date.beginning_of_month == month }
+      {
+        month: month, invoices: month_invoices,
+        billed: month_invoices.sum(&:total),
+        received: month_invoices.sum(&:received_amount),
+        unpaid: month_invoices.sum { |document| [ document.balance, 0 ].max },
+        cost: month_invoices.sum(&:cost_total),
+        gross_profit: month_invoices.sum(&:gross_profit),
+      }
+    end
+
+    unpaid = tenant.documents.unpaid_invoices.includes(:payments)
+    # 原価計算は出すか出さないか選べる（include_cost=0 なら原価合計・粗利を出さない）。
+    # チェックボックスが外れると hidden の "0" だけが送られる。未指定は出す。
+    include_cost = params[:include_cost] != "0"
+
+    respond_to do |format|
+      format.html { redirect_to report_path }
+      format.pdf do
+        send_data AnnualReportPdf.new(
+          period: period, period_label: tenant.fiscal_year_label(period),
+          months: months, tenant_name: tenant.name,
+          year_billed: months.sum { |m| m[:billed] },
+          year_received: months.sum { |m| m[:received] },
+          year_unpaid: months.sum { |m| m[:unpaid] },
+          year_cost: months.sum { |m| m[:cost] },
+          year_gross_profit: months.sum { |m| m[:gross_profit] },
+          unpaid_balance: unpaid.sum(&:balance),
+          overdue_count: unpaid.count { |document| document.overdue? },
+          include_cost: include_cost
+        ).render,
+                  filename: "年間レポート_#{period}年度.pdf",
+                  type: "application/pdf", disposition: "attachment"
+      end
+    end
+  end
+
   private
+    def parse_period(value)
+      return Current.tenant.current_fiscal_year if value.blank?
+
+      Integer(value)
+    rescue ArgumentError, TypeError
+      Current.tenant.current_fiscal_year
+    end
+
     def parse_month(value)
       return Date.current.beginning_of_month if value.blank?
 

@@ -99,4 +99,15 @@
   <% else %>
     <p class="text-sm text-gray-500">この月に発行した請求書はありません。</p>
   <% end %>
+
+  <h2 class="font-bold text-lg mt-10 mb-2">年間レポート</h2>
+  <p class="text-sm text-gray-500 mb-3">期ごとの年間レポートPDFを出します。決算月は「設定」→「事業者マスター・設定」で変えられます。</p>
+  <%= form_with url: annual_report_path(format: :pdf), method: :get, class: "flex items-center gap-3 flex-wrap" do |form| %>
+    <%= form.select :period, @period_options, {}, class: "shadow-sm rounded-md border border-gray-400 px-3 py-2" %>
+    <label class="flex items-center gap-2 text-sm">
+      <%= form.check_box :include_cost, { checked: true }, "1", "0" %>
+      原価計算を含める
+    </label>
+    <%= form.submit "年間PDFで出す", class: "btn" %>
+  <% end %>
 </div>

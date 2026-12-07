@@ -44,6 +44,17 @@
       <%= form.email_field :email, class: "block shadow-sm rounded-md border border-gray-400 px-3 py-2 mt-2 w-full" %>
     </div>
 
+    <div class="my-5" data-controller="fiscal-year-preview">
+      <%= form.label :fiscal_year_end_month, "決算月" %>
+      <%= form.select :fiscal_year_end_month, (1..12).map { |m| [ "#{m}月", m ] }, {},
+            class: "block shadow-sm rounded-md border border-gray-400 px-3 py-2 mt-2 w-full",
+            data: { fiscal_year_preview_target: "select", action: "change->fiscal-year-preview#update" } %>
+      <p class="text-gray-500 text-sm mt-1" data-fiscal-year-preview-target="preview">
+        現在の期：<%= @tenant.fiscal_year_label(@tenant.current_fiscal_year) %>
+      </p>
+      <p class="text-gray-500 text-sm mt-1">年間レポートの期が決まります。決算月を入れると年がそれに合って出ます（期首月は決算月の翌月です）。</p>
+    </div>
+
     <div class="my-5">
       <%= form.label :seal_image, "印鑑画像（PNG/JPEG）" %>
       <div data-controller="image-drop">

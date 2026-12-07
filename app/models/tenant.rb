@@ -247,6 +247,54 @@ class Tenant < ApplicationRecord
     documents.invoice.where(issue_date: date.beginning_of_month..date.end_of_month).count
   end
 
+  # 決算月（1〜12）。期は会社でバラバラなので、テナントごとに設定する。
+  # 期首月 = 決算月 + 1（12月決算なら1月）。年度は期首の年で呼ぶ。
+  validates :fiscal_year_end_month, inclusion: { in: 1..12 }
+
+  # バリデーションを通っていない値（設定画面の再描画時など）は既定の3月で扱う。
+  # Date.new に範囲外の月を渡すと invalid date で落ちるため、計算は必ずこちらを使う。
+  def effective_fiscal_year_end_month
+    (1..12).include?(fiscal_year_end_month) ? fiscal_year_end_month : 3
+  end
+
+  # 期首月（決算月の翌月。12月決算なら1月）
+  def fiscal_year_start_month
+    effective_fiscal_year_end_month % 12 + 1
+  end
+
+  # 指定日が属する年度（期首の年で返す）。決算月3月なら2026-04〜2027-03が2026年度。
+  def fiscal_year_for(date)
+    date.month > effective_fiscal_year_end_month ? date.year : date.year - 1
+  end
+
+  def current_fiscal_year
+    fiscal_year_for(Date.current)
+  end
+
+  # Y年度の期首日・期末日
+  def fiscal_year_start_date(start_year)
+    Date.new(start_year, fiscal_year_start_month, 1)
+  end
+
+  def fiscal_year_end_date(start_year)
+    if fiscal_year_start_month == 1
+      Date.new(start_year, 12, 1).end_of_month
+    else
+      Date.new(start_year + 1, effective_fiscal_year_end_month, 1).end_of_month
+    end
+  end
+
+  def fiscal_year_range(start_year)
+    fiscal_year_start_date(start_year)..fiscal_year_end_date(start_year)
+  end
+
+  # 例：決算月3月 → "2026年度（2026年4月〜2027年3月）"
+  def fiscal_year_label(start_year)
+    start_date = fiscal_year_start_date(start_year)
+    end_date = fiscal_year_end_date(start_year)
+    "#{start_year}年度（#{start_date.strftime('%Y年%-m月')}〜#{end_date.strftime('%Y年%-m月')}）"
+  end
+
   # その月の請求書作成上限に達しているか（上限が NULL なら無制限）
   def invoice_limit_reached?(date = Date.current)
     return false if monthly_invoice_limit.nil?

@@ -119,7 +119,9 @@ Rails.application.routes.draw do
       post :enable
     end
   end
-  resource :report, only: %i[ show ], controller: "reports"
+  resource :report, only: %i[ show ], controller: "reports" do
+    get :annual, on: :collection
+  end
   # リンク共有：署名付きトークンでログインなしに帳票の印刷画面を見せる
   get "public/documents/:token", to: "public_documents#show", as: :public_document
   # Define your application routes per the DSL in https://guides.rubyonrails.org/routing.html

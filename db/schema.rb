@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_07_085000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_07_102244) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -438,6 +438,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_07_085000) do
     t.boolean "api_enabled", default: false, null: false
     t.boolean "site_videos_100_enabled", default: false, null: false
     t.boolean "internal", default: false, null: false
+    t.integer "fiscal_year_end_month", default: 3, null: false
     t.index ["stripe_customer_id"], name: "index_tenants_on_stripe_customer_id"
     t.index ["stripe_subscription_id"], name: "index_tenants_on_stripe_subscription_id"
   end
