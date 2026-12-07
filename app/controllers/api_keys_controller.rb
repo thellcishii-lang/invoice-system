@@ -12,9 +12,18 @@ class ApiKeysController < ApplicationController
       name: api_key_params[:name].presence || "APIキー",
       scopes: selected_scopes
     )
-    flash[:issued_api_key_token] = plain_token
-    flash[:issued_api_key_name] = key.name
-    redirect_to setting_path, notice: "APIキーを発行しました。下に表示されるキーはこの一度だけ表示されます。"
+    @issued_api_key_token = plain_token
+    @issued_api_key_name = key.name
+
+    respond_to do |format|
+      # Turbo からの発行は、その場でキー一覧だけを差し替える（画面は動かない）。
+      format.turbo_stream
+      format.html do
+        flash[:issued_api_key_token] = plain_token
+        flash[:issued_api_key_name] = key.name
+        redirect_to setting_path, notice: "APIキーを発行しました。下に表示されるキーはこの一度だけ表示されます。"
+      end
+    end
   rescue ActiveRecord::RecordInvalid => e
     redirect_to setting_path, alert: "APIキーを発行できませんでした: #{e.record.errors.full_messages.join('、')}"
   end

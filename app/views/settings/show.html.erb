@@ -293,67 +293,9 @@
     </div>
   <% end %>
 
-  <div class="mt-8">
-    <h3 class="font-bold text-lg mb-3">APIキー</h3>
-
-    <% if flash[:issued_api_key_token].present? %>
-      <div class="bg-amber-50 border border-amber-300 rounded-md px-4 py-3 my-4">
-        <p class="font-bold text-sm">APIキー「<%= flash[:issued_api_key_name] %>」を発行しました。このキーは一度だけ表示されます。</p>
-        <p class="font-mono text-sm break-all mt-2"><%= flash[:issued_api_key_token] %></p>
-        <p class="text-gray-500 text-sm mt-2">コピーして、お使いのAIや連携アプリに渡してください。再表示はできません。</p>
-      </div>
-    <% end %>
-
-    <% if @api_keys.any? %>
-      <table class="table-auto w-full text-sm my-4">
-        <thead>
-          <tr class="text-left border-b">
-            <th class="py-2 pr-4">名前</th>
-            <th class="py-2 pr-4">キー</th>
-            <th class="py-2 pr-4">権限</th>
-            <th class="py-2 pr-4">状態</th>
-            <th class="py-2 pr-4">最終利用</th>
-            <th class="py-2"></th>
-          </tr>
-        </thead>
-        <tbody>
-          <% @api_keys.each do |key| %>
-            <tr class="border-b">
-              <td class="py-2 pr-4"><%= key.name %></td>
-              <td class="py-2 pr-4 font-mono"><%= key.prefix %>…</td>
-              <td class="py-2 pr-4"><%= key.scopes.join(" / ") %></td>
-              <td class="py-2 pr-4"><%= key.active? ? "有効" : "無効化済み" %></td>
-              <td class="py-2 pr-4"><%= key.last_used_at ? l(key.last_used_at, format: :short) : "—" %></td>
-              <td class="py-2">
-                <% if key.active? %>
-                  <%= button_to "無効化する", revoke_api_key_path(key), method: :post, class: "btn btn-small", data: { turbo_confirm: "このAPIキーを無効化しますか？" } %>
-                <% end %>
-              </td>
-            </tr>
-          <% end %>
-        </tbody>
-      </table>
-    <% else %>
-      <p class="text-gray-500 text-sm my-3">まだAPIキーは発行されていません。</p>
-    <% end %>
-
-    <%= form_with model: ApiKey.new, url: api_keys_path, method: :post, class: "my-4" do |key_form| %>
-      <div class="flex flex-wrap items-end gap-3">
-        <div>
-          <%= key_form.label :name, "キーの名前", class: "text-sm" %>
-          <%= key_form.text_field :name, placeholder: "例：自分のAI用", class: "block shadow-sm rounded-md border border-gray-400 px-3 py-2 mt-1" %>
-        </div>
-        <div class="flex items-center gap-3 pb-2 text-sm">
-          <label class="flex items-center gap-1"><%= check_box_tag "api_key[scopes][]", "read", true, class: "rounded border-gray-400" %> 読み取り</label>
-          <label class="flex items-center gap-1"><%= check_box_tag "api_key[scopes][]", "write", true, class: "rounded border-gray-400" %> 書き込み（作成・送信）</label>
-        </div>
-        <%= key_form.submit "APIキーを発行する", class: "btn" %>
-      </div>
-      <% unless @tenant.api_enabled? %>
-        <p class="text-gray-500 text-sm mt-2">発行の前に、上の「API窓口をオンにする」を有効にして保存してください。</p>
-      <% end %>
-    <% end %>
-  </div>
+  <%= render "api_keys", api_keys: @api_keys, tenant: @tenant,
+        issued_api_key_token: flash[:issued_api_key_token],
+        issued_api_key_name: flash[:issued_api_key_name] %>
 
   <% if @tenant.smtp_configured? %>
     <div class="mt-6">

@@ -1,0 +1,7 @@
+<%= turbo_stream.replace "api_keys", partial: "settings/api_keys",
+      locals: {
+        api_keys: Current.tenant.api_keys.order(:id),
+        tenant: Current.tenant,
+        issued_api_key_token: @issued_api_key_token,
+        issued_api_key_name: @issued_api_key_name
+      } %>

@@ -23,6 +23,18 @@ class ApiKeysAndSourcesWebTest < ActionDispatch::IntegrationTest
     assert_match(/ivk_/, flash[:issued_api_key_token])
   end
 
+  test "issues a key via turbo stream and updates the key list in place" do
+    @tenant.update!(api_enabled: true)
+    assert_difference "ApiKey.count", 1 do
+      post api_keys_path, params: { api_key: { name: "自分のAI", scopes: %w[ read ] } },
+        headers: { "Accept" => "text/vnd.turbo-stream.html" }
+    end
+    assert_response :success
+    assert_match(/text\/vnd\.turbo-stream\.html/, response.media_type)
+    assert_match(/turbo-stream action="replace" target="api_keys"/, response.body)
+    assert_match(/ivk_/, response.body)
+  end
+
   test "revokes a key" do
     @tenant.update!(api_enabled: true)
     key, _token = ApiKey.issue(tenant: @tenant, name: "x", scopes: %w[ read ])
