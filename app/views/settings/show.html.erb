@@ -71,7 +71,7 @@
         <%= form.file_field :seal_image, accept: "image/png,image/jpeg", class: "hidden", data: { image_drop_target: "input", action: "change->image-drop#picked" } %>
         <% if @tenant.seal_image? %>
           <label class="block mt-2 text-sm">
-            <%= form.check_box :remove_seal, class: "mr-1" %> 印鑑画像を削除する
+            <%= form.check_box :remove_seal_flag, class: "mr-1" %> 印鑑画像を削除する
           </label>
         <% end %>
       </div>
@@ -94,7 +94,7 @@
         <%= form.file_field :logo_image, accept: "image/png,image/jpeg", class: "hidden", data: { image_drop_target: "input", action: "change->image-drop#picked" } %>
         <% if @tenant.logo_image? %>
           <label class="block mt-2 text-sm">
-            <%= form.check_box :remove_logo, class: "mr-1" %> ロゴ画像を削除する
+            <%= form.check_box :remove_logo_flag, class: "mr-1" %> ロゴ画像を削除する
           </label>
         <% end %>
       </div>

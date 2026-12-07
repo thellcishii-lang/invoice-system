@@ -160,6 +160,11 @@ class Tenant < ApplicationRecord
   SEAL_RESIZE_LIMIT = [ 400, 400 ].freeze
   LOGO_RESIZE_LIMIT = [ 1200, 400 ].freeze
 
+  # 削除チェックボックス用の仮想属性。削除メソッド（remove_seal /
+  # remove_logo）と同名のフィールドにすると、check_box の描画時に
+  # 削除メソッドが呼ばれて画像が消えてしまうため、名前を分けている。
+  attr_accessor :remove_seal_flag, :remove_logo_flag
+
   # アップロードされた印鑑画像を縮小して保存する。白い背景は透明にして
   # 保存する（赤い印影だけが残る）。成功したら true、形式が不正なら
   # エラーを追加して false。

@@ -80,7 +80,7 @@ class SettingsController < ApplicationController
       @tenant.update(document_color: nil)
     end
 
-    if params.dig(:tenant, :remove_seal) == "1"
+    if params.dig(:tenant, :remove_seal_flag) == "1"
       @tenant.remove_seal
     elsif params.dig(:tenant, :seal_image).present?
       unless @tenant.attach_seal(params[:tenant][:seal_image])
@@ -88,7 +88,7 @@ class SettingsController < ApplicationController
       end
     end
 
-    if params.dig(:tenant, :remove_logo) == "1"
+    if params.dig(:tenant, :remove_logo_flag) == "1"
       @tenant.remove_logo
     elsif params.dig(:tenant, :logo_image).present?
       unless @tenant.attach_logo(params[:tenant][:logo_image])

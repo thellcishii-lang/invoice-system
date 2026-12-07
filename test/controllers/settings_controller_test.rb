@@ -119,10 +119,31 @@ class SettingsControllerTest < ActionDispatch::IntegrationTest
       filename: "seal.png", type: "image/png"
     ))
 
-    patch setting_path, params: { tenant: { name: tenants(:one).name, remove_seal: "1" } }
+    patch setting_path, params: { tenant: { name: tenants(:one).name, remove_seal_flag: "1" } }
 
     assert_redirected_to setting_path
     assert_not tenants(:one).reload.seal_image?
+  end
+
+  test "showing the settings page does not delete the seal or logo image" do
+    sign_in_as(users(:one))
+    seal = ActionDispatch::Http::UploadedFile.new(
+      tempfile: File.new(Rails.root.join("test/fixtures/files/seal.png")),
+      filename: "seal.png", type: "image/png"
+    )
+    tenants(:one).attach_seal(seal)
+    tenants(:one).attach_logo(ActionDispatch::Http::UploadedFile.new(
+      tempfile: File.new(Rails.root.join("test/fixtures/files/seal.png")),
+      filename: "seal.png", type: "image/png"
+    ))
+    assert tenants(:one).reload.seal_image?
+    assert tenants(:one).reload.logo_image?
+
+    get setting_path
+
+    assert_response :success
+    assert tenants(:one).reload.seal_image?, "rendering the settings page must not delete the seal"
+    assert tenants(:one).reload.logo_image?, "rendering the settings page must not delete the logo"
   end
 end
 
