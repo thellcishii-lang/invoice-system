@@ -349,8 +349,9 @@ class Tenant < ApplicationRecord
     [ uploaded_file.read, uploaded_file.content_type ]
   end
 
-  # 印鑑画像の白い背景を透明にする。白（輝度255）→透明、235以下→不透明、
-  # その間はなめらかに変わるので輪郭がギザギザにならない。赤い印影
+  # 印鑑画像の白い背景を透明にする。写真の紙は真っ白（輝度255）では
+  # なく200〜240程度のことが多いので、160以下→不透明、225以上→透明、
+  # その間はなめらかに変わる（輪郭がギザギザにならない）。赤い印影
   # （輝度が低い）はそのまま残る。失敗したら nil（背景ありのまま保存）。
   def remove_white_background(bytes)
     require "vips"
@@ -358,7 +359,7 @@ class Tenant < ApplicationRecord
     return nil unless image.bands >= 3
 
     luminance = image[0..2].colourspace("b-w")
-    alpha = luminance.linear(-17, 4335).cast("uchar")
+    alpha = luminance.linear(-3.923, 882.7).cast("uchar")
     if image.bands == 4
       alpha = alpha.multiply(image[3]).linear(1.0 / 255, 0).cast("uchar")
     end

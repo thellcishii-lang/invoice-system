@@ -84,6 +84,8 @@ class SettingsController < ApplicationController
       @tenant.remove_seal
     elsif params.dig(:tenant, :seal_image).present?
       unless @tenant.attach_seal(params[:tenant][:seal_image])
+        @api_keys = Current.tenant.api_keys.order(:id)
+        @user = Current.user
         return render :show, status: :unprocessable_entity
       end
     end
@@ -92,6 +94,8 @@ class SettingsController < ApplicationController
       @tenant.remove_logo
     elsif params.dig(:tenant, :logo_image).present?
       unless @tenant.attach_logo(params[:tenant][:logo_image])
+        @api_keys = Current.tenant.api_keys.order(:id)
+        @user = Current.user
         return render :show, status: :unprocessable_entity
       end
     end
