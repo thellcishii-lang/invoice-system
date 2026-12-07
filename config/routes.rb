@@ -70,6 +70,10 @@ Rails.application.routes.draw do
       resources :clients, only: %i[ index show create ]
       resources :items, only: %i[ index create ] do
         collection { post :bulk }
+        collection { post :bulk_update }
+      end
+      resources :item_categories, only: [] do
+        collection { post :bulk }
       end
       resources :documents, only: %i[ index show create update ] do
         member do

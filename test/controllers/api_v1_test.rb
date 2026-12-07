@@ -151,6 +151,87 @@ class ApiV1Test < ActionDispatch::IntegrationTest
     assert_equal 4, @tenant.items.count
   end
 
+  test "bulk-creates a category tree with nested children and codes" do
+    post bulk_api_v1_item_categories_path, params: {
+      categories: [
+        { name: "材料", children: [ { name: "建材" }, { name: "電材" } ] },
+        { name: "", children: [ { name: "子だけ" } ] },
+        { name: "工具・金物", children: [ { name: "" } ] }
+      ]
+    }, headers: auth, as: :json
+
+    assert_response :success
+    body = response.parsed_body
+    assert_equal [ "材料", "工具・金物" ], body["categories"].map { |c| c["name"] }
+    materials = body["categories"].find { |c| c["name"] == "材料" }
+    assert_equal "A001", materials["code"]
+    assert_equal %w[ 建材 電材 ], materials["children"].map { |c| c["name"] }
+    assert_equal %w[ A001-001 A001-002 ], materials["children"].map { |c| c["code"] }
+    assert_equal materials["id"], materials["children"].first["parent_id"]
+    assert_equal [ 1, 2 ], body["failed"].map { |f| f["index"] }
+    tools = body["categories"].find { |c| c["name"] == "工具・金物" }
+    assert_equal [ 0 ], body["failed"].select { |f| f["index"] == 2 }.map { |f| f["child_index"] }
+    assert_equal 2, @tenant.item_categories.roots.count
+  end
+
+  test "read-only key cannot bulk-create categories" do
+    post bulk_api_v1_item_categories_path, params: {
+      categories: [ { name: "材料" } ]
+    }, headers: auth(@read_token), as: :json
+
+    assert_response :forbidden
+    assert_equal "insufficient_scope", response.parsed_body.dig("error", "code")
+  end
+
+  test "bulk_update assigns categories by item code" do
+    post bulk_api_v1_item_categories_path, params: {
+      categories: [ { name: "材料", children: [ { name: "建材" } ] } ]
+    }, headers: auth, as: :json
+    category_id = response.parsed_body["categories"].first["children"].first["id"]
+
+    post bulk_update_api_v1_items_path, params: {
+      items: [
+        { code: items(:one).code, item_category_id: category_id },
+        { code: items(:two).code, item_category_id: category_id }
+      ]
+    }, headers: auth, as: :json
+
+    assert_response :success
+    body = response.parsed_body
+    assert_equal 2, body["items"].size
+    assert_empty body["failed"]
+    assert_equal "材料 ＞ 建材", items(:one).reload.item_category.path_name
+    assert_equal "材料 ＞ 建材", body["items"].first["category"]
+  end
+
+  test "bulk_update reports unknown codes and other tenants categories" do
+    other_category = tenants(:two).item_categories.create!(name: "他社の分類")
+
+    post bulk_update_api_v1_items_path, params: {
+      items: [
+        { code: "I999999", item_category_id: 1 },
+        { code: items(:one).code, item_category_id: other_category.id }
+      ]
+    }, headers: auth, as: :json
+
+    assert_response :success
+    body = response.parsed_body
+    assert_empty body["items"]
+    assert_equal [ 0, 1 ], body["failed"].map { |f| f["index"] }
+    assert_match "見つかりません", body["failed"].first["errors"].join
+    assert_match "見つかりません", body["failed"].last["errors"].join
+    assert_nil items(:one).reload.item_category
+  end
+
+  test "read-only key cannot bulk_update items" do
+    post bulk_update_api_v1_items_path, params: {
+      items: [ { code: items(:one).code, item_category_id: 1 } ]
+    }, headers: auth(@read_token), as: :json
+
+    assert_response :forbidden
+    assert_equal "insufficient_scope", response.parsed_body.dig("error", "code")
+  end
+
   test "creates a draft document from lines and computes totals" do
     client = clients(:one)
     post api_v1_documents_path, params: {

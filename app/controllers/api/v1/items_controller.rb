@@ -51,6 +51,46 @@ class Api::V1::ItemsController < Api::BaseController
     render json: { items: created, failed: failed }, status: :ok
   end
 
+  # 品目の分類を一括で付け替える。品目コードで指定する。
+  # body: { items: [ { code, item_category_id }, ... ] }
+  # 1件の失敗で全体を落とさない：付け替えられたものと失敗したものを分けて返す。
+  def bulk_update
+    return unless require_scope(:write)
+
+    entries = params[:items]
+    unless entries.is_a?(Array)
+      return render_error("unprocessable", "itemsを指定してください。", :unprocessable_entity)
+    end
+
+    updated = []
+    failed = []
+
+    entries.each_with_index do |entry, index|
+      attrs = entry.permit(:code, :item_category_id).to_h.symbolize_keys
+      code = attrs[:code].to_s
+      item = current_tenant.items.find_by(code: code)
+      if item.nil?
+        failed << { index: index, code: code, errors: [ "品目コード「#{code}」が見つかりません" ] }
+        next
+      end
+
+      category = current_tenant.item_categories.find_by(id: attrs[:item_category_id])
+      if category.nil?
+        failed << { index: index, code: code,
+                    errors: [ "分類が見つかりません（item_category_id: #{attrs[:item_category_id]}）" ] }
+        next
+      end
+
+      if item.update(item_category: category)
+        updated << item_payload(item)
+      else
+        failed << { index: index, code: code, errors: item.errors.full_messages }
+      end
+    end
+
+    render json: { items: updated, failed: failed }, status: :ok
+  end
+
   private
 
   def item_params

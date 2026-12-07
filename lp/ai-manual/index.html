@@ -140,6 +140,8 @@
 <tr><td><code>GET /items?q=</code></td><td>read</td><td>品目マスタの検索（名前・コード I+6桁）。単価・原価・単位・税率を返す</td></tr>
 <tr><td><code>POST /items</code></td><td>write</td><td>品目の登録（name必須。コードは自動採番 I+6桁。同じ名前が既にある場合は失敗し、既存コードを返す）</td></tr>
 <tr><td><code>POST /items/bulk</code></td><td>write</td><td>品目のリストを一括登録（body: <code>{ items: [...] }</code>）。作れたものと失敗したものを分けて返す。1件の失敗で全体は落とさない</td></tr>
+<tr><td><code>POST /item_categories/bulk</code></td><td>write</td><td>分類ツリーを一括登録（body: <code>{ categories: [{ name, children: [{ name }] }] }</code>）。親・子のコード（A001-001形式）は自動採番される</td></tr>
+<tr><td><code>POST /items/bulk_update</code></td><td>write</td><td>品目の分類を一括で付け替える（body: <code>{ items: [{ code, item_category_id }] }</code>）。作れたものと失敗したものを分けて返す</td></tr>
 <tr><td><code>GET /documents?kind=&amp;status=&amp;q=</code></td><td>read</td><td>帳票の検索。kind は estimate / purchase_order / delivery / invoice / receipt、status は draft / issued</td></tr>
 <tr><td><code>GET /documents/:id</code></td><td>read</td><td>帳票の詳細（明細・読み込み資料・URL付き）</td></tr>
 <tr><td><code>POST /documents</code></td><td>write</td><td>下書きを作成。body: <code>{ document: { kind, client_id または client_name, title, issue_date, due_date, notes, lines: [{ item_id, name, quantity, unit, unit_price, tax_rate, text_only }] } }</code></td></tr>
