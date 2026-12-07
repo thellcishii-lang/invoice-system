@@ -4,7 +4,8 @@
        data-action="mousedown->document-lines#armDrag mouseup->document-lines#disarmDrag">⠿</div>
 
   <div class="w-44 relative line-num">
-    <%= line_form.label :item_id, "品目マスタ", class: "text-xs text-gray-500" %>
+    <button type="button" class="text-xs text-gray-500 underline underline-offset-2" title="分類から掘り下げて選ぶ"
+            data-action="document-lines#openCategoryPicker">品目マスタ ▾</button>
     <% current_item = @items.find { |item| item.id == line_form.object.item_id } %>
     <input type="text" class="item-search block shadow-sm rounded-md border border-gray-400 px-2 py-2 mt-1 w-full"
            placeholder="打ち込むと絞られます" autocomplete="off"
@@ -13,6 +14,8 @@
            data-action="input->document-lines#itemSearchInput focus->document-lines#itemSearchInput">
     <%= line_form.hidden_field :item_id, class: "item-id-field" %>
     <div class="item-results absolute z-20 left-0 top-full mt-1 w-72 bg-white border border-gray-300 rounded-md shadow-lg hidden max-h-56 overflow-auto"></div>
+    <div class="category-picker absolute z-20 left-0 top-full mt-1 w-72 bg-white border border-gray-300 rounded-md shadow-lg hidden max-h-80 overflow-auto"
+         data-action="click->document-lines#pickerClick"></div>
   </div>
 
   <div class="flex-1 min-w-40">

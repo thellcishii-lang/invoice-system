@@ -186,6 +186,18 @@ class DocumentsController < ApplicationController
       @clients = Current.tenant.clients.order(:name)
       @items = Current.tenant.items.active.order(:code)
       @units = Unit.names_for(Current.tenant)
+      @item_category_tree = category_tree(Current.tenant.item_categories.ordered)
+    end
+
+    # 分類ツリーを入れ子ハッシュで返す（明細の品目ピッカーで掘り下げて選ぶ用）。
+    def category_tree(categories)
+      by_parent = categories.group_by(&:parent_id)
+      build = lambda do |parent_id|
+        (by_parent[parent_id] || []).map do |category|
+          { id: category.id, name: category.name, code: category.full_code, children: build.call(category.id) }
+        end
+      end
+      build.call(nil)
     end
 
     def document_params

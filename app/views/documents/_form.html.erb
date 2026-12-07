@@ -115,7 +115,8 @@
   <h2 class="font-bold text-xl mt-8 mb-3">明細</h2>
 
   <div data-controller="document-lines"
-       data-document-lines-items-value="<%= @items.map { |item| { id: item.id, code: item.code, name: item.name, category: item.item_category&.path_name, unit_price: item.unit_price, cost_price: item.cost_price, unit: item.unit, tax_rate: item.tax_rate } }.to_json %>">
+       data-document-lines-items-value="<%= @items.map { |item| { id: item.id, code: item.code, name: item.name, category: item.item_category&.path_name, category_id: item.item_category_id, unit_price: item.unit_price, cost_price: item.cost_price, unit: item.unit, tax_rate: item.tax_rate } }.to_json %>"
+       data-document-lines-categories-value="<%= @item_category_tree.to_json %>">
     <div data-document-lines-target="container" class="line-rows">
       <%= form.fields_for :document_lines do |line_form| %>
         <%= render "line_fields", line_form: line_form %>

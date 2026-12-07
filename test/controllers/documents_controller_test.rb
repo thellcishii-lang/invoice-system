@@ -72,6 +72,20 @@ class DocumentsControllerTest < ActionDispatch::IntegrationTest
     assert_no_match "文字だけの行", response.body
   end
 
+  test "new renders the category picker with the category tree" do
+    sign_in_as(users(:one))
+    root = ItemCategory.create!(tenant: tenants(:one), name: "材料")
+    ItemCategory.create!(tenant: tenants(:one), name: "建材", parent: root)
+
+    get new_document_path(kind: "estimate")
+
+    assert_response :success
+    assert_match "品目マスタ ▾", response.body
+    assert_match "category-picker", response.body
+    assert_match "材料", response.body
+    assert_match "建材", response.body
+  end
+
   test "creates a document with a text-only line that does not affect totals" do
     sign_in_as(users(:one))
 

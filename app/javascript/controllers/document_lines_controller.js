@@ -3,7 +3,7 @@ import { Controller } from "@hotwired/stimulus"
 // 帳票フォームの明細行の追加・削除と、品目マスタ選択時の明細への反映を行う
 export default class extends Controller {
   static targets = ["container", "template", "textTemplate"]
-  static values = { items: Array }
+  static values = { items: Array, categories: Array }
 
   connect() {
     this.restripe()
@@ -17,7 +17,106 @@ export default class extends Controller {
 
   closeItemResults = (event) => {
     if (event.target.closest(".item-search") || event.target.closest(".item-results")) return
+    if (event.target.closest(".category-picker") || event.target.closest("[data-action*='openCategoryPicker']")) return
     this.element.querySelectorAll(".item-results").forEach((box) => box.classList.add("hidden"))
+    this.closePickers()
+  }
+
+  closePickers() {
+    this.element.querySelectorAll(".category-picker").forEach((box) => box.classList.add("hidden"))
+  }
+
+  // --- 品目マスタの分類ピッカー（大分類→中分類→小分類→品目と掘り下げて選ぶ） ---
+  openCategoryPicker(event) {
+    event.preventDefault()
+    const row = event.target.closest("[data-line-row]")
+    if (!row) return
+    row.querySelector(".item-results").classList.add("hidden")
+    this.renderPicker(row, [])
+  }
+
+  pickerPath(row) {
+    try { return JSON.parse(row.dataset.pickerPath || "[]") } catch (e) { return [] }
+  }
+
+  findCategory(id, nodes) {
+    for (const node of nodes) {
+      if (node.id === id) return node
+      const found = this.findCategory(id, node.children || [])
+      if (found) return found
+    }
+    return null
+  }
+
+  pickerNodes(path) {
+    let nodes = this.categoriesValue
+    let current = null
+    for (const id of path) {
+      current = this.findCategory(id, nodes)
+      if (!current) return { nodes: [], current: null }
+      nodes = current.children || []
+    }
+    return { nodes, current }
+  }
+
+  renderPicker(row, path) {
+    const box = row.querySelector(".category-picker")
+    if (!box) return
+    row.dataset.pickerPath = JSON.stringify(path)
+    const { nodes, current } = this.pickerNodes(path)
+
+    let html = '<div class="flex flex-wrap gap-1 px-3 py-2 text-sm border-b border-gray-200 bg-gray-50 sticky top-0">'
+    html += `<button type="button" class="text-blue-600 hover:underline" data-picker-path="0">分類</button>`
+    path.forEach((id, index) => {
+      const node = this.findCategory(id, this.categoriesValue)
+      if (!node) return
+      html += `<span class="text-gray-400">›</span><button type="button" class="text-blue-600 hover:underline" data-picker-path="${index + 1}">${this.escapeHtml(node.name)}</button>`
+    })
+    html += "</div>"
+
+    if (nodes.length > 0) {
+      html += nodes.map((node) =>
+        `<button type="button" class="flex w-full items-center justify-between px-3 py-2 text-sm text-left hover:bg-blue-50" data-category-id="${node.id}">` +
+        `<span><span class="font-medium">${this.escapeHtml(node.name)}</span>` +
+        `<span class="block text-gray-400 text-xs">${this.escapeHtml(node.code || "")}</span></span>` +
+        `<span class="text-gray-400">›</span></button>`
+      ).join("")
+    } else if (current) {
+      const items = this.itemsValue.filter((item) => item.category_id === current.id)
+      if (items.length === 0) {
+        html += '<div class="px-3 py-2 text-sm text-gray-400">この分類に品目はありません</div>'
+      } else {
+        html += items.map((item) =>
+          `<button type="button" class="block w-full text-left px-3 py-2 text-sm hover:bg-blue-50" data-item-pick="${item.id}">` +
+          `<span class="font-medium">${this.escapeHtml(item.name)}</span>` +
+          `<span class="block text-gray-400 text-xs">${this.escapeHtml(item.code || "")} ・ ${Number(item.unit_price).toLocaleString()}円</span></button>`
+        ).join("")
+      }
+    } else {
+      html += '<div class="px-3 py-2 text-sm text-gray-400">分類がありません</div>'
+    }
+
+    box.innerHTML = html
+    box.classList.remove("hidden")
+  }
+
+  pickerClick(event) {
+    const button = event.target.closest("[data-category-id], [data-item-pick], [data-picker-path]")
+    if (!button) return
+    const row = event.target.closest("[data-line-row]")
+    if (!row) return
+    if (button.hasAttribute("data-item-pick")) {
+      this.pickItem(row, Number(button.dataset.itemPick))
+      this.closePickers()
+      return
+    }
+    let path = this.pickerPath(row)
+    if (button.hasAttribute("data-category-id")) {
+      path = [...path, Number(button.dataset.categoryId)]
+    } else if (button.hasAttribute("data-picker-path")) {
+      path = path.slice(0, Number(button.dataset.pickerPath))
+    }
+    this.renderPicker(row, path)
   }
 
   // --- 明細行のドラッグ並び替え（保存時にフォームの並び順で position が付け直される） ---
@@ -120,6 +219,8 @@ export default class extends Controller {
     const input = event.target
     const row = input.closest("[data-line-row]")
     const box = row.querySelector(".item-results")
+    const picker = row.querySelector(".category-picker")
+    if (picker) picker.classList.add("hidden")
     if (!box) return
     // 選び直すために文字を変えたら、前の選択は解除する（直接入力として扱う）
     const idField = row.querySelector(".item-id-field")
@@ -175,7 +276,6 @@ export default class extends Controller {
     row.querySelector("select[name$='[tax_rate]']").value = item.tax_rate
     const box = row.querySelector(".item-results")
     if (box) box.classList.add("hidden")
-    this.recalc()
   }
 
   escapeHtml(text) {
