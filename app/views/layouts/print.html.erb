@@ -17,12 +17,12 @@
       /* 明細が少ない帳票では明細表をページいっぱいに伸ばし、合計・備考・確認印を下端にそろえる */
       .items-fill { flex: 1 0 auto; }
       @media screen {
-        body { background: #d4d4d8; }
+        body { background: #d4d4d8; overflow-x: hidden; }
         .sheet { margin: 16px auto; box-shadow: 0 2px 14px rgba(0, 0, 0, 0.35); }
         .screen-actions { text-align: center; }
       }
       @media print {
-        .sheet { margin: 0 auto; box-shadow: none; }
+        .sheet { margin: 0 auto; box-shadow: none; zoom: 1 !important; }
       }
       .logo-img { height: 13mm; max-width: 70mm; object-fit: contain; }
       .logo-top { margin-bottom: 8px; }
@@ -68,8 +68,24 @@
     <div class="screen-actions">
       <button onclick="window.print()">印刷する（PDFとして保存できます）</button>
       <% unless @public_view %>
+        <%= link_to "PDFで出す", pdf_document_path(@document), style: "margin-left: 12px;" %>
         <%= link_to "帳票の詳細に戻る", document_path(@document) %>
       <% end %>
     </div>
+
+    <script>
+      // 画面が狭いときは A4 シート（210mm ≒ 794px）全体が収まるよう縮小表示する。
+      // 印刷時は @media print の zoom: 1 で等倍に戻るので、出力サイズは変わらない。
+      (function () {
+        var sheet = document.querySelector(".sheet");
+        if (!sheet) return;
+        function fit() {
+          var w = document.documentElement.clientWidth;
+          sheet.style.zoom = Math.min(1, (w - 32) / 794);
+        }
+        window.addEventListener("resize", fit);
+        fit();
+      })();
+    </script>
   </body>
 </html>

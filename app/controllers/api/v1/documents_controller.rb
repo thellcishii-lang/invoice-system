@@ -17,11 +17,19 @@ class Api::V1::DocumentsController < Api::BaseController
     return unless require_scope(:read)
 
     document = current_tenant.documents.includes(:client, :document_lines, document_sources: { file_attachment: :blob }).find(params.expect(:id))
+    if params[:format] == "pdf"
+      # GET /api/v1/documents/:id.pdf — 印刷画面と同じレイアウトのPDFを返す。
+      # 読み取り専用なので read 権限でよい。ファイル名は帳票種別_番号.pdf。
+      return send_data DocumentPdf.new(document).render,
+                       filename: "#{document.kind_label}_#{document.number}.pdf",
+                       type: "application/pdf", disposition: "attachment"
+    end
     render json: { document: document_payload(document, detail: true) }
   end
 
-  # Creates a document as a DRAFT, always. Issuing stays a human action in
-  # the app (or the deliver endpoint, after the user asked to send).
+  # Creates a document as a DRAFT, always. Issuing is done with the issue
+  # endpoint below (only after the user explicitly asked for it — see the
+  # AI manual), or by the deliver endpoint when sending.
   def create
     return unless require_scope(:write)
 
@@ -107,6 +115,22 @@ class Api::V1::DocumentsController < Api::BaseController
     render json: { document: document_payload(copy, detail: true) }, status: :created
   end
 
+  # Issues a DRAFT without sending any email. Callers must only call this
+  # after the user explicitly asked to issue (see the AI manual) — never
+  # on the AI's own initiative. Already-issued documents are rejected
+  # with 422, same guard as the update endpoint.
+  def issue
+    return unless require_scope(:write)
+
+    document = current_tenant.documents.find(params.expect(:id))
+    unless document.draft?
+      return render_error("unprocessable", "発行済みの帳票です。", :unprocessable_entity)
+    end
+
+    document.update!(status: :issued)
+    render json: { document: document_payload(document.reload) }
+  end
+
   # Sends the document by email (through HTMLメール when the tenant is
   # linked). Drafts are issued first. Callers must only call this after the
   # user explicitly asked to send (see the AI manual).
@@ -153,7 +177,8 @@ class Api::V1::DocumentsController < Api::BaseController
       client: { id: document.client.id, name: document.client.name, name_kana: document.client.name_kana },
       issue_date: document.issue_date, due_date: document.due_date,
       subtotal: document.subtotal, tax_amount: document.tax_amount, total: document.total,
-      urls: { show: document_url(document), print: print_document_url(document) }
+      urls: { show: document_url(document), print: print_document_url(document),
+              pdf: api_v1_document_url(document, format: :pdf) }
     }
     if detail
       payload[:notes] = document.notes

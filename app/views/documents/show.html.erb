@@ -18,6 +18,7 @@
       <% else %>
         <%= link_to "印刷/PDF", print_document_path(@document), target: "_blank", rel: "noopener", onclick: "window.open(this.href, 'print_preview', 'width=920,height=1250,scrollbars=yes'); return false;", class: "btn" %>
       <% end %>
+      <%= link_to "PDFで出す", pdf_document_path(@document), class: "btn", data: { turbo: false } %>
       <%= link_to "封筒宛名", envelope_document_path(@document), target: "_blank", rel: "noopener", onclick: "window.open(this.href, 'envelope_preview', 'width=1050,height=560,scrollbars=yes'); return false;", class: "btn" %>
       <%= link_to "編集", edit_document_path(@document), class: "btn btn-primary" %>
       <%= button_to "複写", duplicate_document_path(@document), method: :post, class: "btn" %>

@@ -583,4 +583,30 @@ class ConstructionPrintTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_match "建築様式", response.body
   end
+
+  test "pdf downloads the document as a PDF" do
+    sign_in_as(users(:one))
+
+    get pdf_document_path(documents(:estimate_one))
+
+    assert_response :success
+    assert_equal "application/pdf", response.media_type
+    assert_match(/\A%PDF-/, response.body)
+    assert_match(/attachment; filename=".*\.pdf"/, response.headers["Content-Disposition"])
+  end
+
+  test "pdf works for a draft too" do
+    sign_in_as(users(:one))
+    draft = tenants(:one).documents.build(kind: "estimate", client: clients(:one),
+                                         title: "下書きテスト", status: "draft", issue_date: Date.current)
+    draft.document_lines.build(name: "作業費", quantity: 1, unit_price: 10000, tax_rate: "standard")
+    draft.save!
+    draft.recalculate_totals!
+
+    get pdf_document_path(draft)
+
+    assert_response :success
+    assert_equal "application/pdf", response.media_type
+    assert_match(/\A%PDF-/, response.body)
+  end
 end

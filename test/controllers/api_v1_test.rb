@@ -291,4 +291,58 @@ class ApiV1Test < ActionDispatch::IntegrationTest
     get api_v1_document_path(other_doc), headers: auth
     assert_response :not_found
   end
+
+  test "issue issues a draft without sending email" do
+    draft = @tenant.documents.build(kind: "estimate", client: clients(:one), title: "発行テスト", status: "draft", issue_date: Date.current)
+    draft.document_lines.build(name: "作業費", quantity: 1, unit_price: 10000, tax_rate: "standard")
+    draft.save!
+    draft.recalculate_totals!
+
+    assert_no_difference -> { DocumentDelivery.count } do
+      post issue_api_v1_document_path(draft), headers: auth, as: :json
+    end
+    assert_response :success
+    assert_equal "issued", response.parsed_body.dig("document", "status")
+    assert_equal "issued", draft.reload.status
+    assert_match %r{/api/v1/documents/#{draft.id}\.pdf}, response.parsed_body.dig("document", "urls", "pdf")
+  end
+
+  test "issue rejects an already issued document" do
+    document = create_estimate(client: clients(:one))
+
+    post issue_api_v1_document_path(document), headers: auth, as: :json
+
+    assert_response :unprocessable_entity
+    assert_equal "unprocessable", response.parsed_body.dig("error", "code")
+  end
+
+  test "issue requires write scope" do
+    draft = @tenant.documents.build(kind: "estimate", client: clients(:one), title: "発行テスト", status: "draft", issue_date: Date.current)
+    draft.document_lines.build(name: "作業費", quantity: 1, unit_price: 10000, tax_rate: "standard")
+    draft.save!
+
+    post issue_api_v1_document_path(draft), headers: auth(@read_token), as: :json
+
+    assert_response :forbidden
+    assert_equal "draft", draft.reload.status
+  end
+
+  test "pdf returns the document as PDF bytes" do
+    document = create_estimate(client: clients(:one))
+
+    get api_v1_document_path(document, format: :pdf), headers: auth
+
+    assert_response :success
+    assert_equal "application/pdf", response.media_type
+    assert_match(/\A%PDF-/, response.body)
+  end
+
+  test "pdf works with a read-only key" do
+    document = create_estimate(client: clients(:one))
+
+    get api_v1_document_path(document, format: :pdf), headers: auth(@read_token)
+
+    assert_response :success
+    assert_equal "application/pdf", response.media_type
+  end
 end

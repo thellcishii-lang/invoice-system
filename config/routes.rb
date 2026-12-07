@@ -39,6 +39,7 @@ Rails.application.routes.draw do
   resources :documents do
     member do
       get :print
+      get :pdf
       get :construction_print
       get :envelope
       get :fax_cover
@@ -73,6 +74,7 @@ Rails.application.routes.draw do
         member do
           post :duplicate
           post :deliver
+          post :issue
         end
         resources :sources, only: %i[ index show create ], controller: "document_sources"
         resources :site_photos, only: %i[ index ]

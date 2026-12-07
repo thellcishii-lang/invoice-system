@@ -1,5 +1,5 @@
 class DocumentsController < ApplicationController
-  before_action :set_document, only: %i[ show edit update destroy print construction_print envelope fax_cover convert duplicate save_as_template photos ]
+  before_action :set_document, only: %i[ show edit update destroy print pdf construction_print envelope fax_cover convert duplicate save_as_template photos ]
 
   def index
     @kind = params[:kind] if Document::KINDS.include?(params[:kind])
@@ -106,6 +106,14 @@ class DocumentsController < ApplicationController
   # 印刷用表示（ブラウザ印刷でPDF化する）
   def print
     render layout: "print"
+  end
+
+  # PDFで出す（印刷画面と同じレイアウトをサーバー側でPDF化する）。
+  # 読み取り専用のため、下書きでも発行済みでも出せる。
+  def pdf
+    send_data DocumentPdf.new(@document).render,
+              filename: "#{@document.kind_label}_#{@document.number}.pdf",
+              type: "application/pdf", disposition: "attachment"
   end
 
   # 建築様式の印刷（横書き）: 表紙 → 内訳集計（中分類ごとの合計）→ 中分類ごとの明細。
