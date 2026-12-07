@@ -43,7 +43,8 @@ class ReportsController < ApplicationController
           month_billed: @month_billed, month_received: @month_received,
           month_unpaid: @month_unpaid, month_cost: @month_cost,
           month_gross_profit: @month_gross_profit,
-          unpaid_balance: @unpaid_balance, overdue_count: @overdue_count
+          unpaid_balance: @unpaid_balance, overdue_count: @overdue_count,
+          include_cost: params[:include_cost] != "0"
         ).render,
                   filename: "月別レポート_#{@month.strftime('%Y-%m')}.pdf",
                   type: "application/pdf", disposition: "attachment"

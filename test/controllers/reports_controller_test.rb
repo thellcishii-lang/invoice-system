@@ -19,6 +19,18 @@ class ReportsControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
+  # レスポンスの PDF 本文を pdftotext でテキスト化する。なければスキップ。
+  def pdf_text(pdf_bytes)
+    skip "pdftotext not available" unless system("which pdftotext", out: File::NULL, err: File::NULL)
+    Tempfile.create([ "report_pdf", ".pdf" ]) do |file|
+      file.binmode
+      file.write(pdf_bytes)
+      file.flush
+      `pdftotext -layout #{Shellwords.escape(file.path)} - 2>/dev/null`
+        .force_encoding("UTF-8").scrub
+    end
+  end
+
   test "shows twelve monthly rows" do
     get report_path
 
@@ -93,5 +105,118 @@ class ReportsControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_match "月別レポート_2026-10.pdf", CGI.unescape(response.headers["Content-Disposition"])
+  end
+
+  test "report page has cost toggle next to PDF button" do
+    get report_path(month: Date.current.strftime("%Y-%m"))
+
+    assert_response :success
+    assert_select 'form[action$=".pdf"] input[type="checkbox"][name="include_cost"]'
+    assert_select 'form[action$=".pdf"] input[type="submit"][value="PDFで出す"]'
+    assert_match "原価計算を含める", response.body
+  end
+
+  test "PDF omits cost rows when include_cost is 0, includes them by default" do
+    create_invoice(issue_date: Date.current, unit_price: 10000, number: "TEST-PDF-C1")
+
+    get report_path(month: Date.current.strftime("%Y-%m"), format: :pdf, include_cost: "0")
+
+    assert_response :success
+    assert_equal "application/pdf", response.media_type
+    without_cost = pdf_text(response.body)
+    assert_no_match "原価合計", without_cost
+    assert_no_match "粗利", without_cost
+    assert_match "請求額合計", without_cost
+
+    get report_path(month: Date.current.strftime("%Y-%m"), format: :pdf)
+
+    assert_response :success
+    with_cost = pdf_text(response.body)
+    assert_match "原価合計", with_cost
+    assert_match "粗利", with_cost
+  end
+
+  test "annual PDF downloads for the selected period" do
+    create_invoice(issue_date: Date.new(2026, 4, 10), unit_price: 10000, number: "TEST-ANN-REQ-001")
+
+    get annual_report_path(period: 2026, format: :pdf)
+
+    assert_response :success
+    assert_equal "application/pdf", response.media_type
+    assert_match "年間レポート_2026年度.pdf", CGI.unescape(response.headers["Content-Disposition"])
+    assert response.body.start_with?("%PDF")
+  end
+
+  test "annual PDF filename follows the period param" do
+    get annual_report_path(period: 2025, format: :pdf)
+
+    assert_response :success
+    assert_match "年間レポート_2025年度.pdf", CGI.unescape(response.headers["Content-Disposition"])
+  end
+
+  test "annual PDF respects fiscal year boundaries" do
+    # 決算月3月（既定）：2026年度 = 2026-04〜2027-03。2026年3月は前期。
+    create_invoice(issue_date: Date.new(2026, 3, 10), unit_price: 10000, number: "TEST-ANN-B1")
+    create_invoice(issue_date: Date.new(2026, 4, 10), unit_price: 10000, number: "TEST-ANN-B2")
+    create_invoice(issue_date: Date.new(2027, 3, 15), unit_price: 10000, number: "TEST-ANN-B3")
+
+    get annual_report_path(period: 2026, format: :pdf)
+
+    assert_response :success
+    text = pdf_text(response.body)
+    assert_match "2026年度（2026年4月〜2027年3月）", text
+    assert_no_match "TEST-ANN-B1", text
+    assert_match "TEST-ANN-B2", text
+    assert_match "TEST-ANN-B3", text
+  end
+
+  test "annual PDF follows the tenant's closing month" do
+    tenants(:one).update!(fiscal_year_end_month: 12)
+    create_invoice(issue_date: Date.new(2026, 12, 10), unit_price: 10000, number: "TEST-ANN-C1")
+    create_invoice(issue_date: Date.new(2027, 1, 10), unit_price: 10000, number: "TEST-ANN-C2")
+
+    get annual_report_path(period: 2026, format: :pdf)
+
+    assert_response :success
+    text = pdf_text(response.body)
+    assert_match "2026年度（2026年1月〜2026年12月）", text
+    assert_match "TEST-ANN-C1", text
+    assert_no_match "TEST-ANN-C2", text
+  end
+
+  test "annual PDF omits cost when include_cost is 0, includes it by default" do
+    create_invoice(issue_date: Date.new(2026, 4, 10), unit_price: 10000, number: "TEST-ANN-NC1")
+
+    get annual_report_path(period: 2026, format: :pdf, include_cost: "0")
+
+    assert_response :success
+    without_cost = pdf_text(response.body)
+    assert_no_match "原価合計", without_cost
+    assert_no_match "粗利", without_cost
+    assert_match "請求額合計", without_cost
+
+    get annual_report_path(period: 2026, format: :pdf)
+
+    assert_response :success
+    with_cost = pdf_text(response.body)
+    assert_match "原価合計", with_cost
+    assert_match "粗利", with_cost
+  end
+
+  test "report page has annual section with period select and cost toggle" do
+    get report_path
+
+    assert_response :success
+    assert_match "年間レポート", response.body
+    assert_select 'form[action$="annual.pdf"] select[name="period"]'
+    assert_select 'form[action$="annual.pdf"] input[type="checkbox"][name="include_cost"]'
+    assert_select 'form[action$="annual.pdf"] input[type="submit"][value="年間PDFで出す"]'
+    assert_match "2026年度（2026年4月〜2027年3月）", response.body
+  end
+
+  test "annual HTML redirects to the report page" do
+    get annual_report_path(period: 2026)
+
+    assert_redirected_to report_path
   end
 end

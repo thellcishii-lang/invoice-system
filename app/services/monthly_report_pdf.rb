@@ -25,7 +25,8 @@ class MonthlyReportPdf
   MONTHLY_COLUMN_WIDTHS = { 0 => 141, 1 => 185, 2 => 185 }.freeze
 
   def initialize(month:, invoices:, rows:, tenant_name:, month_billed:, month_received:,
-                 month_unpaid:, month_cost:, month_gross_profit:, unpaid_balance:, overdue_count:)
+                 month_unpaid:, month_cost:, month_gross_profit:, unpaid_balance:, overdue_count:,
+                 include_cost: true)
     @month = month
     @invoices = invoices
     @rows = rows
@@ -37,6 +38,7 @@ class MonthlyReportPdf
     @month_gross_profit = month_gross_profit
     @unpaid_balance = unpaid_balance
     @overdue_count = overdue_count
+    @include_cost = include_cost
   end
 
   def render
@@ -98,12 +100,17 @@ class MonthlyReportPdf
       [ "請求額合計", yen(@month_billed) ],
       [ "入金済み合計", yen(@month_received) ],
       [ "未入金残高", yen(@month_unpaid) ],
-      [ "原価合計", yen(@month_cost) ],
-      [ "粗利", yen(@month_gross_profit) ],
     ]
+    # 原価計算は出すか出さないか選べる（include_cost: false なら原価合計・粗利を出さない）
+    if @include_cost
+      rows += [
+        [ "原価合計", yen(@month_cost) ],
+        [ "粗利", yen(@month_gross_profit) ],
+      ]
+    end
     @pdf.table(rows, column_widths: { 0 => 120, 1 => 150 }, cell_style: { size: 11, padding: [ 4, 6, 4, 0 ], borders: [ :bottom ], border_color: "DDDDDD" }) do
       column(1).align = :right
-      row(4).font_style = :bold
+      row(rows.size - 1).font_style = :bold if @include_cost
     end
     @pdf.move_down 14
   end
@@ -113,6 +120,42 @@ class MonthlyReportPdf
     # 期限超過は別行にして、括弧の途中で折り返さないようにする
     label += "\n（期限超過）" if document.overdue? && !document.payment_paid?
     label
+  end
+
+  # 明細行の文字サイズ・色（請求書行より一段小さく・薄くして従属させる）
+  LINE_SIZE = 8.5
+  LINE_COLOR = "555555"
+
+  def format_quantity(quantity)
+    quantity.frac.zero? ? quantity.to_i.to_s : quantity.to_s("F")
+  end
+
+  # 明細行のセル（請求書行の書式を上書きするため make_cell で作る）
+  def line_cell(content, align: nil)
+    options = { content: content, size: LINE_SIZE, text_color: LINE_COLOR,
+                padding: [ 3, 4, 3, 4 ] }
+    options[:align] = align if align
+    @pdf.make_cell(options)
+  end
+
+  # 請求書1件の明細行。品名は番号〜件名の3列をまたいで表示し、
+  # 数量・単位・単価・金額は請求額〜状態の列に寄せる。
+  # 文字だけの行は品名のみ（数量・単価・金額は出さない）。
+  def line_rows(document)
+    document.document_lines.map do |line|
+      name_cell = @pdf.make_cell(content: "　└ #{line.name}", colspan: 3,
+                                 size: LINE_SIZE, text_color: LINE_COLOR,
+                                 padding: [ 3, 4, 3, 4 ])
+      if line.text_only?
+        [ line_cell(""), name_cell, line_cell(""), line_cell(""), line_cell(""), line_cell("") ]
+      else
+        [ line_cell(""), name_cell,
+          line_cell(format_quantity(line.quantity)),
+          line_cell(line.unit.to_s),
+          line_cell(yen(line.unit_price)),
+          line_cell(yen(line.amount), align: :right) ]
+      end
+    end
   end
 
   def draw_invoice_list
@@ -125,16 +168,19 @@ class MonthlyReportPdf
     end
 
     header = %w[発行日 番号 取引先 件名 請求額 入金額 残額 状態]
-    body = @invoices.map do |document|
+    body = @invoices.flat_map do |document|
       [
-        document.issue_date.strftime("%-m/%-d"),
-        document.number.to_s,
-        document.client&.name.to_s,
-        document.title.to_s,
-        yen(document.total),
-        yen(document.received_amount),
-        yen([ document.balance, 0 ].max),
-        status_label(document),
+        [
+          document.issue_date.strftime("%-m/%-d"),
+          document.number.to_s,
+          document.client&.name.to_s,
+          document.title.to_s,
+          yen(document.total),
+          yen(document.received_amount),
+          yen([ document.balance, 0 ].max),
+          status_label(document),
+        ],
+        *line_rows(document),
       ]
     end
     @pdf.table([ header ] + body, header: true, column_widths: INVOICE_COLUMN_WIDTHS,
