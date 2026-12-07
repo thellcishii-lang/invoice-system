@@ -161,4 +161,14 @@ class ItemCategoriesControllerTest < ActionDispatch::IntegrationTest
 
     assert_equal category, items(:one).reload.item_category
   end
+
+  test "items index shows a delete link on each category node" do
+    sign_in_as(users(:one))
+    @tenant.item_categories.create!(name: "材料")
+
+    get items_path
+
+    assert_response :success
+    assert_match(/「材料」を削除しますか？配下の品目は「未分類」に移ります。/, response.body)
+  end
 end

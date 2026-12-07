@@ -3,5 +3,8 @@
 
   <%= render "form", item: @item %>
 
-  <%= link_to "詳細に戻る", @item, class: "ml-2 text-gray-700 hover:underline" %>
+  <div class="mt-6 flex items-center gap-4">
+    <%= link_to "詳細に戻る", @item, class: "text-gray-700 hover:underline" %>
+    <%= button_to "削除", @item, method: :delete, class: "text-red-600 hover:underline cursor-pointer", data: { turbo_confirm: "この品目を削除しますか？" } %>
+  </div>
 </div>

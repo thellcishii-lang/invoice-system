@@ -147,6 +147,15 @@ class ItemsControllerTest < ActionDispatch::IntegrationTest
     assert_match(/aria-expanded="true"/, response.body)
   end
 
+  test "edit page has a delete button" do
+    sign_in_as(users(:one))
+
+    get edit_item_path(items(:one))
+
+    assert_response :success
+    assert_match(/この品目を削除しますか？/, response.body)
+  end
+
   test "show displays cost price and gross profit" do
     sign_in_as(users(:one))
     items(:one).update!(cost_price: 2500)
