@@ -18,6 +18,15 @@ class ItemsController < ApplicationController
     @uncategorized_count = direct_counts[nil].to_i
     @all_count = Current.tenant.items.count
 
+    # 子孫分類の件数（全階層分。削除確認で「この下の中分類・小分類」を出す用）
+    @descendant_counts = {}
+    descendant_walk = lambda do |category|
+      total = 0
+      (@children_by_parent[category.id] || []).each { |child| total += 1 + descendant_walk.call(child) }
+      @descendant_counts[category.id] = total
+    end
+    (@children_by_parent[nil] || []).each { |root| descendant_walk.call(root) }
+
     case params[:category]
     when "none"
       @selected = :none

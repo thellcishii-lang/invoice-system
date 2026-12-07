@@ -2,9 +2,11 @@ class ItemCategory < ApplicationRecord
   # 品目の分類ツリー。横（兄弟）にも縦（子分類＝階層）にもいくつでも広げられる。
   belongs_to :tenant
   belongs_to :parent, class_name: "ItemCategory", optional: true
+  # 子分類も配下の品目も、削除するときは下の階層まですべて一緒に消える。
   has_many :children, class_name: "ItemCategory", foreign_key: :parent_id,
-           dependent: :restrict_with_error, inverse_of: :parent
-  has_many :items, dependent: :nullify
+           dependent: :destroy, inverse_of: :parent
+  # 分類を消すと配下の品目も一緒に消える（未分類には移らない）。
+  has_many :items, dependent: :destroy
 
   scope :ordered, -> { order(:position, :id) }
   scope :roots, -> { where(parent_id: nil) }
@@ -72,6 +74,27 @@ class ItemCategory < ApplicationRecord
 
   def path_name
     (ancestors.map(&:name) + [ name ]).join(" ＞ ")
+  end
+
+  # 自分と配下すべての分類に属する品目の件数
+  def subtree_item_count
+    tenant.items.where(item_category_id: subtree_ids).count
+  end
+
+  # 分類削除の確認文。件数は呼び出し側が渡す（ツリーでは一覧用の集計を、
+  # 編集画面では subtree_item_count / descendants.size を使う）。
+  # 子孫がある場合は「この下の中分類・小分類がすべて」消えることを明示する。
+  def destroy_confirm_message(item_count:, descendant_count:)
+    base = "分類「#{name}」を削除しますか？"
+    if descendant_count > 0 && item_count > 0
+      "#{base}この下の中分類・小分類#{descendant_count}件と品目#{item_count}件も一緒に、すべて削除されます。"
+    elsif descendant_count > 0
+      "#{base}この下の中分類・小分類#{descendant_count}件も一緒に、すべて削除されます。配下の品目はありません。"
+    elsif item_count > 0
+      "#{base}配下の品目#{item_count}件も一緒に削除されます。"
+    else
+      "#{base}配下の品目はありません。"
+    end
   end
 
   private

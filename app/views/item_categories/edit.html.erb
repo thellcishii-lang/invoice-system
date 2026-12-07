@@ -3,8 +3,9 @@
   <%= render "form", item_category: @item_category %>
 
   <div class="mt-8 border-t border-gray-200 pt-5">
+    <% delete_confirm = @item_category.destroy_confirm_message(item_count: @item_category.subtree_item_count, descendant_count: @item_category.descendants.size) %>
     <%= button_to "この分類を削除する", item_category_path(@item_category), method: :delete,
-          data: { turbo_confirm: "分類「#{@item_category.name}」を削除しますか？配下の品目は「未分類」に移ります。子分類がある場合は削除できません。" },
+          data: { turbo_confirm: delete_confirm },
           class: "btn btn-danger-fill" %>
   </div>
 </div>

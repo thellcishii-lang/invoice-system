@@ -10,6 +10,11 @@ class Item < ApplicationRecord
   belongs_to :tenant
   belongs_to :item_category, optional: true
 
+  # 品目を消しても帳票の行は残る（品名・単価は行にスナップショット済み）。
+  # 品目への紐付けだけ外れる。分類削除で品目が連鎖削除されるときも同じ。
+  has_many :document_lines, dependent: :nullify
+  has_many :document_template_lines, dependent: :nullify
+
   # 品番: 分類コードの後ろに「分類の中での連番（3桁）」を付けたもの。
   # 全セグメントが3桁で揃う。例: 4階層目の分類の品目 → A001-001001001042
   # 未分類の品目は品目コードの数字部分のみ。

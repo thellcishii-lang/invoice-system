@@ -42,11 +42,20 @@ class ItemCategoriesController < ApplicationController
   end
 
   def destroy
-    if @item_category.destroy
-      redirect_to items_path, notice: "分類を削除しました。配下の品目は「未分類」に移りました。", status: :see_other
+    descendant_count = @item_category.descendants.size
+    item_count = @item_category.subtree_item_count
+    @item_category.destroy
+    notice = "分類を削除しました。"
+    if descendant_count > 0 && item_count > 0
+      notice += "この下の中分類・小分類#{descendant_count}件・品目#{item_count}件も一緒に、すべて削除しました。"
+    elsif descendant_count > 0
+      notice += "この下の中分類・小分類#{descendant_count}件も一緒に、すべて削除しました。配下の品目はありませんでした。"
+    elsif item_count > 0
+      notice += "品目#{item_count}件も一緒に削除しました。"
     else
-      redirect_to items_path, alert: "子分類があるため削除できません。先に子分類を削除または移動してください。", status: :see_other
+      notice += "配下の品目はありませんでした。"
     end
+    redirect_to items_path, notice: notice, status: :see_other
   end
 
   private

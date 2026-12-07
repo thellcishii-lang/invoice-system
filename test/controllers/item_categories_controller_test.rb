@@ -56,18 +56,37 @@ class ItemCategoriesControllerTest < ActionDispatch::IntegrationTest
     assert_nil root.reload.parent_id
   end
 
-  test "destroy moves items to uncategorized and is blocked while children exist" do
+  test "destroy deletes the whole subtree: child categories and their items" do
     sign_in_as(users(:one))
     root = @tenant.item_categories.create!(name: "親")
     child = @tenant.item_categories.create!(name: "子", parent: root)
+    grandchild = @tenant.item_categories.create!(name: "孫", parent: child)
+    items(:one).update!(item_category: child)
+    items(:two).update!(item_category: grandchild)
+
+    assert_difference("ItemCategory.count", -3) do
+      assert_difference("Item.count", -2) do
+        delete item_category_path(root)
+      end
+    end
+    follow_redirect!
+    assert_match(/この下の中分類・小分類2件・品目2件も一緒に、すべて削除しました/, response.body)
+  end
+
+  test "destroy deletes an item used in a document line and keeps the line" do
+    sign_in_as(users(:one))
+    category = @tenant.item_categories.create!(name: "材料")
     item = items(:one)
-    item.update!(item_category: child)
+    item.update!(item_category: category)
+    line = document_lines(:estimate_line)
+    line.update!(item: item)
 
-    delete item_category_path(root)
-    assert_equal root, child.reload.parent, "子分類がある分類は削除できない"
+    delete item_category_path(category)
 
-    delete item_category_path(child)
-    assert_nil item.reload.item_category_id, "削除した分類の品目は未分類になる"
+    assert_not Item.exists?(item.id)
+    assert_nil line.reload.item_id, "帳票の行は残り、品目への紐付けだけ外れる"
+    assert_equal "システム利用料", line.name
+    assert_equal 39800, line.amount
   end
 
   test "items index filters by category including descendants, and by uncategorized" do
@@ -164,11 +183,59 @@ class ItemCategoriesControllerTest < ActionDispatch::IntegrationTest
 
   test "items index shows a delete link on each category node" do
     sign_in_as(users(:one))
-    @tenant.item_categories.create!(name: "材料")
+    category = @tenant.item_categories.create!(name: "材料")
+    items(:one).update!(item_category: category)
 
     get items_path
 
     assert_response :success
-    assert_match(/「材料」を削除しますか？配下の品目は「未分類」に移ります。/, response.body)
+    assert_match(/分類「材料」を削除しますか？配下の品目1件も一緒に削除されます。/, response.body)
+  end
+
+  test "edit page delete confirm says the items are deleted together" do
+    sign_in_as(users(:one))
+    category = @tenant.item_categories.create!(name: "材料")
+    items(:one).update!(item_category: category)
+
+    get edit_item_category_path(category)
+
+    assert_response :success
+    assert_match(/分類「材料」を削除しますか？配下の品目1件も一緒に削除されます。/, response.body)
+  end
+
+  test "rename keeps the items in the category" do
+    sign_in_as(users(:one))
+    category = @tenant.item_categories.create!(name: "材料")
+    items(:one).update!(item_category: category)
+
+    patch item_category_path(category), params: { item_category: { name: "資材" } }
+
+    assert_redirected_to items_path(category: category.id)
+    assert_equal "資材", category.reload.name
+    assert_equal category, items(:one).reload.item_category
+  end
+
+  test "items index delete confirm states the whole subtree scope" do
+    sign_in_as(users(:one))
+    root = @tenant.item_categories.create!(name: "材料")
+    child = @tenant.item_categories.create!(name: "建材", parent: root)
+    items(:one).update!(item_category: child)
+
+    get items_path
+
+    assert_response :success
+    assert_match(/分類「材料」を削除しますか？この下の中分類・小分類1件と品目1件も一緒に、すべて削除されます。/, response.body)
+  end
+
+  test "edit page delete confirm states the whole subtree scope" do
+    sign_in_as(users(:one))
+    root = @tenant.item_categories.create!(name: "材料")
+    child = @tenant.item_categories.create!(name: "建材", parent: root)
+    items(:one).update!(item_category: child)
+
+    get edit_item_category_path(root)
+
+    assert_response :success
+    assert_match(/分類「材料」を削除しますか？この下の中分類・小分類1件と品目1件も一緒に、すべて削除されます。/, response.body)
   end
 end
