@@ -54,16 +54,10 @@
             <span class="font-mono"><%= item.code %></span>
             <span class="font-mono"><%= item.part_number %></span>
             <span>単価 <%= number_with_delimiter(item.unit_price) %>円</span>
-            <span class="inline-flex items-center gap-1">
-              原価
-              <span data-controller="inline-cost" data-inline-cost-url-value="<%= item_path(item, format: :json) %>" class="inline-flex items-center gap-1">
-                <input type="number" min="0" step="1" value="<%= item.cost_price %>" data-inline-cost-target="input" data-action="change->inline-cost#save" class="w-24 rounded-md border border-gray-300 px-2 py-1.5 text-right shadow-sm" aria-label="<%= item.name %>の原価">
-                <span data-inline-cost-target="status" class="text-green-600 text-sm whitespace-nowrap hidden">✓</span>
-              </span>
-            </span>
+            <span>原価 <%= item.cost_price ? "#{number_with_delimiter(item.cost_price)}円" : "—" %></span>
             <span><%= item.unit %></span>
             <span><%= item.standard? ? "標準（10%）" : "軽減（8%）" %></span>
-            <%= link_to "編集", edit_item_path(item), class: "text-gray-700 hover:underline text-sm ml-auto" %>
+            <%= link_to "詳細", item, class: "text-gray-700 hover:underline text-sm ml-auto" %>
           </div>
         </li>
       <% end %>

@@ -73,16 +73,9 @@ class ItemsController < ApplicationController
 
   def update
     if @item.update(item_params)
-      respond_to do |format|
-        format.html { redirect_to @item, notice: "品目を更新しました。" }
-        # 一覧の原価インライン保存用: 画面遷移なしで保存結果だけ返す
-        format.json { render json: { ok: true, cost_price: @item.cost_price } }
-      end
+      redirect_to @item, notice: "品目を更新しました。"
     else
-      respond_to do |format|
-        format.html { render :edit, status: :unprocessable_entity }
-        format.json { render json: { ok: false, errors: @item.errors.full_messages }, status: :unprocessable_entity }
-      end
+      render :edit, status: :unprocessable_entity
     end
   end
 

@@ -90,35 +90,7 @@ class ItemsControllerTest < ActionDispatch::IntegrationTest
     assert_redirected_to items_path
   end
 
-  test "updates cost_price via JSON for the inline cost input" do
-    sign_in_as(users(:one))
-
-    patch item_path(items(:one), format: :json), params: { item: { cost_price: 2500 } }, as: :json
-
-    assert_response :success
-    assert_equal 2500, items(:one).reload.cost_price
-  end
-
-  test "JSON update accepts a blank cost price" do
-    sign_in_as(users(:one))
-    items(:one).update!(cost_price: 1000)
-
-    patch item_path(items(:one), format: :json), params: { item: { cost_price: "" } }, as: :json
-
-    assert_response :success
-    assert_nil items(:one).reload.cost_price
-  end
-
-  test "JSON update rejects another tenant's item" do
-    sign_in_as(users(:one))
-
-    patch item_path(items(:other_tenant), format: :json), params: { item: { cost_price: 1 } }, as: :json
-
-    assert_response :not_found
-    assert_nil items(:other_tenant).reload.cost_price
-  end
-
-  test "index renders inline cost inputs and the category accordion" do
+  test "index renders plain-text cost and a detail link, plus the category accordion" do
     sign_in_as(users(:one))
     items(:one).update!(cost_price: 2500)
     root = tenants(:one).item_categories.create!(name: "材料")
@@ -127,8 +99,12 @@ class ItemsControllerTest < ActionDispatch::IntegrationTest
     get items_path
 
     assert_response :success
-    # 原価インライン入力: 既存の原価が入っている
-    assert_match(/value="2500" data-inline-cost-target="input"/, response.body)
+    # 原価は表示のみ（入力欄なし）
+    assert_match(/原価 2,500円/, response.body)
+    assert_no_match(/inline-cost/, response.body)
+    # 編集ではなく詳細へ（品目行のリンク）
+    assert_match(%r{<a[^>]*href="#{item_path(items(:one))}"[^>]*>詳細</a>}, response.body)
+    assert_no_match(/href="#{edit_item_path(items(:one))}"/, response.body)
     # アコーディオン: ツリー用コントローラと ▸/▾ ボタン、子は初期状態で折りたたみ
     assert_match(/data-controller="category-sort category-tree"/, response.body)
     assert_match(/data-action="click->category-tree#toggle"/, response.body)
