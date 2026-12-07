@@ -17,6 +17,18 @@ class SettingsControllerTest < ActionDispatch::IntegrationTest
     assert_no_match ERB::Util.html_escape(tenants(:two).name), response.body
   end
 
+  test "shows the AI link notice and wide save buttons" do
+    sign_in_as(users(:one))
+
+    get setting_path
+
+    assert_response :success
+    assert_match "AI 連携を先に連携すると", response.body
+    assert_match 'href="#ai-dx"', response.body
+    assert_match 'id="ai-dx"', response.body
+    assert_match "w-full py-3", response.body
+  end
+
   test "updates own tenant settings only" do
     sign_in_as(users(:one))
 

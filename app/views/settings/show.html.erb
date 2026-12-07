@@ -14,6 +14,11 @@
   <%= form_with model: @tenant, url: setting_path, method: :patch, class: "contents" do |form| %>
     <h2 class="font-bold text-xl mt-4 mb-3">事業者マスター（自社情報）</h2>
 
+    <div class="bg-blue-50 border border-blue-200 rounded-lg px-4 py-3 my-5 flex items-center justify-between gap-3">
+      <p class="text-sm">AI 連携を先に連携すると、使い方などもAIに聞くことが出来ます。</p>
+      <a href="#ai-dx" class="btn btn-primary shrink-0">AI 連携へ</a>
+    </div>
+
     <div class="my-5">
       <%= form.label :name, "会社名" %>
       <%= form.text_field :name, required: true, class: "block shadow-sm rounded-md border border-gray-400 px-3 py-2 mt-2 w-full" %>
@@ -137,6 +142,10 @@
       <%= form.label :bank_account_holder, "口座名義" %>
       <%= form.text_field :bank_account_holder, placeholder: "例: エブリワンズゴウドウガイシャ", class: "block shadow-sm rounded-md border border-gray-400 px-3 py-2 mt-2 w-full" %>
       <p class="text-gray-500 text-sm mt-1">振込先は請求書の下部に「銀行名 支店名 種別 番号／口座名義」の形で表示されます。</p>
+    </div>
+
+    <div class="my-5">
+      <%= form.submit "保存する", class: "btn btn-primary w-full py-3 text-base" %>
     </div>
 
     <h2 class="font-bold text-xl mt-8 mb-3">製品エディション</h2>
@@ -294,7 +303,7 @@
       </div>
     <% end %>
 
-    <h2 class="font-bold text-xl mt-8 mb-3">AI-DXシステム</h2>
+    <h2 id="ai-dx" class="font-bold text-xl mt-8 mb-3 scroll-mt-4">AI-DXシステム</h2>
     <p class="text-gray-500 text-sm mb-3">
       API窓口をオンにすると、発行したAPIキーで、AIや外部アプリがこのシステムを操作できます（帳票の検索・作成・複製・メール送信、読み込み資料の保存、写真報告書の作成）。
       AIへの頼み方・作法は <%= link_to "AI-DXシステム取扱説明", "https://xn--xcke3b8fvf4865a1zhxj3amx2arvc.com/ai-manual/", target: "_blank", rel: "noopener", class: "text-blue-600 hover:underline" %> にまとめてあります。お使いのAIにこのページとAPIキーを渡してください。
@@ -308,8 +317,8 @@
       <p class="text-gray-500 text-sm mt-1">オフの間は、発行済みのキーでも接続できません。</p>
     </div>
 
-    <div class="inline">
-      <%= form.submit "保存する", class: "btn btn-primary" %>
+    <div class="my-5">
+      <%= form.submit "保存する", class: "btn btn-primary w-full py-3 text-base" %>
     </div>
   <% end %>
 
