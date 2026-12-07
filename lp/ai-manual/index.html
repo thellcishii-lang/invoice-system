@@ -46,7 +46,16 @@
   .fwrap a { color:#cbd5e1; margin-right:16px; text-decoration:none; }
   .fwrap a:hover { color:#fff; }
   .copy { margin-top:12px; color:#94a3b8; }
-  @media (max-width:640px) { .card { padding:24px 18px; } }
+  .samples { display:grid; grid-template-columns:1fr 1fr; gap:22px; margin:16px 0 8px; }
+  .sample { margin:0; }
+  .sample img { width:100%; height:auto; display:block; border:1px solid var(--line); border-radius:8px; background:#fff; cursor:zoom-in; box-shadow:0 1px 4px rgba(15,23,42,.08); }
+  .sample img:focus-visible { outline:3px solid var(--accent); outline-offset:2px; }
+  .sample figcaption { margin-top:8px; font-size:.88rem; color:var(--muted); line-height:1.6; }
+  .sample figcaption strong { color:var(--navy); font-size:.98rem; }
+  .lb { position:fixed; inset:0; background:rgba(15,23,42,.88); display:flex; align-items:center; justify-content:center; z-index:50; padding:20px; cursor:zoom-out; }
+  .lb[hidden] { display:none; }
+  .lb img { max-width:min(680px,100%); max-height:92vh; width:auto; height:auto; background:#fff; border-radius:6px; box-shadow:0 12px 40px rgba(0,0,0,.4); }
+  @media (max-width:640px) { .card { padding:24px 18px; } .samples { grid-template-columns:1fr; } }
 </style>
 </head>
 <body>
@@ -75,7 +84,7 @@
 <ol>
 <li><strong>読む前に、まず保存する。</strong> 利用者がチャットで写真やファイル（手書きノートの書き出しなど）を見せたら、内容を読む前に、対象の帳票（現場＝見積書）の「読み込み」へそのファイルを保存する（<code>POST /api/v1/documents/:document_id/sources</code>）。保存先の帳票がまだ無い場合は、先に下書きの器を作ってから保存する。資料はチャットの中に流さず、必ずシステムに残す（後から「どの資料から作ったか」を追えるようにするため）。</li>
 <li><strong>作る前に、読み取り結果を確認してもらう。</strong> 資料や過去の帳票から内容を読み取ったら、いきなり作成せず、「こんな内容でいいですか？」と明細の一覧（品名・数量・単価）を提示する。利用者の訂正（「ここはこうして」）を受けてから作成に進む。</li>
-<li><strong>作成は下書きまで。</strong> 帳票の作成・複製は常に下書き（draft）になる。作成したら、必ず確認画面のURL（レスポンスの <code>urls.show</code> / <code>urls.print</code>）を利用者に提示する。発行は利用者が画面で確認して行うのが原則。</li>
+<li><strong>作成は下書きまで。</strong> 帳票の作成・複製は常に下書き（draft）になる。作成したら、必ず確認画面のURL（レスポンスの <code>urls.show</code> / <code>urls.print</code>）を利用者に提示する。発行は「発行して」と利用者が明示的に頼んだときに限り <code>POST /api/v1/documents/:id/issue</code> を呼ぶ（メールは送らない）。自分から発行しない。発行したら、PDF（<code>GET /api/v1/documents/:id.pdf</code>、レスポンスの <code>urls.pdf</code>）を利用者に渡して見せる。</li>
 <li><strong>送信は、利用者が明示的に頼んだときだけ。</strong> 「送っておいて」と言われた場合に限り <code>POST /api/v1/documents/:id/deliver</code> を呼ぶ。この操作は下書きを発行してから送信する。言われていないのに送らない。送信したら、結果を報告する。送信先のメールアドレスはレスポンスに出ないので、宛先を聞かれても答えられない（利用者自身が画面で確認できる）。</li>
 <li><strong>発行済みの帳票は変更しない。</strong> 変更できるのは下書きだけ（<code>PATCH</code> は下書き以外 422 になる）。発行済みを直したい場合は、複製して下書きを作るか、利用者に画面での操作を案内する。</li>
 <li><strong>金額はシステムの計算に従う。</strong> 合計・税額はレスポンスの値をそのまま伝え、自分で検算した値を正としない。</li>
@@ -90,7 +99,7 @@
 <li><code>GET /api/v1/documents?q=○○</code> で元の帳票を探し、候補が複数あれば利用者に確認する。</li>
 <li><code>POST /api/v1/documents/:id/duplicate</code>（<code>client_name</code> で宛先の取引先を指定。新規の取引先は自動で登録される）で下書きを作る。</li>
 <li>変更点は <code>PATCH /api/v1/documents/:id</code> で下書きに反映する（明細は <code>lines</code> の全差し替え）。</li>
-<li>確認画面のURLを提示する。送信を頼まれたら deliver を呼ぶ。</li>
+<li>確認画面のURLを提示する。「発行して」と頼まれたら issue を呼び、PDF（urls.pdf）を利用者に渡す。送信を頼まれたら deliver を呼ぶ。</li>
 </ol>
 
 <h3>型B：書き出し（手書きノート等）から作る</h3>
@@ -100,7 +109,7 @@
 <li>写真をその帳票の読み込みに保存する（作法1）。</li>
 <li>写真を読み取り、明細の一覧を利用者に提示して確認・訂正してもらう（作法2）。品名は品目マスタに寄せる： <code>GET /api/v1/items?q=キーワード</code> で探し、一致すればその <code>item_id</code>・単価・原価を使う。</li>
 <li>確認が取れたら <code>PATCH</code> で明細を入れ（器に作る場合）、または <code>POST /api/v1/documents</code> で下書きを作成する。</li>
-<li>確認画面のURLを提示する。送信を頼まれたら deliver を呼ぶ。</li>
+<li>確認画面のURLを提示する。「発行して」と頼まれたら issue を呼び、PDF（urls.pdf）を利用者に渡す。送信を頼まれたら deliver を呼ぶ。</li>
 </ol>
 
 <h3>型C：写真報告書を作る</h3>
@@ -137,6 +146,8 @@
 <tr><td><code>PATCH /documents/:id</code></td><td>write</td><td>下書きを変更。lines を渡すと明細は全差し替え</td></tr>
 <tr><td><code>POST /documents/:id/duplicate</code></td><td>write</td><td>複製して下書きを作る。<code>client_id</code> / <code>client_name</code> / <code>title</code> で差し替え可</td></tr>
 <tr><td><code>POST /documents/:id/deliver</code></td><td>write</td><td>メール送信（下書きは発行してから送る）。<code>email</code> で宛先を指定可。HTMLメールと連動中のテナントではHTMLメール経由で送られる。送信先は <code>email</code> で指定できるが、省略した場合は取引先の登録アドレスに窓口側で送る。レスポンスに送信先アドレスは含まれない</td></tr>
+<tr><td><code>POST /documents/:id/issue</code></td><td>write</td><td>下書きを発行する（メールは送らない）。利用者が明示的に「発行して」と頼んだときだけ呼ぶ。発行済みは 422 になる。レスポンスは帳票JSON（<code>urls.show</code> / <code>urls.print</code> / <code>urls.pdf</code> 付き）</td></tr>
+<tr><td><code>GET /documents/:id.pdf</code></td><td>read</td><td>印刷画面と同じレイアウトのPDFを返す（PDFバイト）。発行後に利用者に渡すときに使う</td></tr>
 <tr><td><code>GET /documents/:document_id/sources</code></td><td>read</td><td>読み込み資料の一覧</td></tr>
 <tr><td><code>POST /documents/:document_id/sources</code></td><td>write</td><td>読み込みにファイルを保存（multipart、フィールド名 <code>file</code>）</td></tr>
 <tr><td><code>GET /documents/:document_id/sources/:id</code></td><td>read</td><td>資料ファイル本体へリダイレクト</td></tr>
@@ -164,6 +175,35 @@
 <li>料金は月額2,500円（税別）。現場写真オプションは追加2,500円（税別）。帳票・取引先・品目の件数に上限はない。</li>
 <li>API窓口はテナントごとにオン/オフでき、キーは複数発行できる。キーを渡した相手は、そのテナントの帳票を権限の範囲で操作できる。</li>
 </ul>
+
+<h2>参考：帳票の見本（実際のPDF出力）</h2>
+<p>発行すると、帳票は次の様式でPDFになります。いずれもサンプルデータの帳票です。画像をクリックすると大きく表示されます。</p>
+<div class="samples">
+  <figure class="sample">
+    <img class="sample-img" src="../sample-estimate.png" alt="見積書の印刷見本（実際のPDF出力）。番号202611-002、山田製作所様宛、件名は配管・制御盤設置工事、合計534,600円（税込）、発行者はEveryone's合同会社" width="1191" height="1684" loading="lazy">
+    <figcaption><strong>見積書</strong> ／ 番号 202611-002 ／ クリックで拡大</figcaption>
+  </figure>
+  <figure class="sample">
+    <img class="sample-img" src="../sample-order-received.png" alt="発注書（受注）の印刷見本（実際のPDF出力）。番号202611-002、発行者は山田製作所、宛先はEveryone's合同会社、合計534,600円（税込）" width="1191" height="1684" loading="lazy">
+    <figcaption><strong>発注書（受注）</strong> ／ 番号 202611-002 ／ 見積から変換すると、お客様が発行者・自社が宛先で出ます</figcaption>
+  </figure>
+  <figure class="sample">
+    <img class="sample-img" src="../sample-order-placed.png" alt="発注書（発注）の印刷見本（実際のPDF出力）。番号202611-001、鈴木商店様宛、合計239,800円（税込）、発行者はEveryone's合同会社" width="1191" height="1684" loading="lazy">
+    <figcaption><strong>発注書（発注）</strong> ／ 番号 202611-001 ／ 業者へ出す発注。自社が発行者・業者が宛先です</figcaption>
+  </figure>
+  <figure class="sample">
+    <img class="sample-img" src="../sample-delivery.png" alt="納品書の印刷見本（実際のPDF出力）。番号202612-001、山田製作所様宛、合計393,800円（税込）、発行者はEveryone's合同会社" width="1191" height="1684" loading="lazy">
+    <figcaption><strong>納品書</strong> ／ 番号 202612-001 ／ クリックで拡大</figcaption>
+  </figure>
+  <figure class="sample">
+    <img class="sample-img" src="../sample-invoice.png" alt="請求書の印刷見本（実際のPDF出力）。番号202611-001、山田製作所様宛、件名は定期保守 11月分、合計88,000円（税込）、発行者はEveryone's合同会社" width="1191" height="1684" loading="lazy">
+    <figcaption><strong>請求書</strong> ／ 番号 202611-001 ／ インボイス対応様式</figcaption>
+  </figure>
+  <figure class="sample">
+    <img class="sample-img" src="../sample-receipt.png" alt="領収書の印刷見本（実際のPDF出力）。番号202612-001、山田製作所様宛、合計88,000円（税込）、発行者はEveryone's合同会社" width="1191" height="1684" loading="lazy">
+    <figcaption><strong>領収書</strong> ／ 番号 202612-001 ／ クリックで拡大</figcaption>
+  </figure>
+</div>
 
 <h2>7. トラブルシューティング</h2>
 <table>
@@ -198,5 +238,35 @@
   <nav><a href="/terms/">利用規約</a><a href="/privacy/">プライバシーポリシー</a><a href="/tokushoho/">特定商取引法に基づく表記</a><a href="/guide/">ご利用ガイド（一般版）</a><a href="/guide-construction/">ご利用ガイド（建築版）</a><a href="/html-mail/guide/">HTMLメール ご利用ガイド</a><a href="/product/">製品ページ（一般版）</a><a href="/construction/product/">製品ページ（建築版）</a><a href="/html-mail/product/">HTMLメール 製品ページ</a></nav>
   <div class="copy">© Everyone's 合同会社</div>
 </div></footer>
+<div class="lb" id="sampleLb" hidden><img id="sampleLbImg" alt=""></div>
+<script>
+(function(){
+  var lb = document.getElementById('sampleLb');
+  var lbImg = document.getElementById('sampleLbImg');
+  if(!lb || !lbImg) return;
+  function close(){
+    lb.hidden = true;
+    lbImg.removeAttribute('src');
+    document.body.style.overflow = '';
+  }
+  lb.addEventListener('click', close);
+  document.addEventListener('keydown', function(e){
+    if(e.key === 'Escape' && !lb.hidden) close();
+  });
+  document.querySelectorAll('.sample-img').forEach(function(img){
+    img.setAttribute('tabindex', '0');
+    img.setAttribute('role', 'button');
+    img.setAttribute('aria-label', (img.getAttribute('alt') || '帳票の見本') + 'を大きく表示する');
+    function open(){
+      lbImg.src = img.getAttribute('src');
+      lbImg.alt = img.getAttribute('alt') || '';
+      lb.hidden = false;
+      document.body.style.overflow = 'hidden';
+    }
+    img.addEventListener('click', open);
+    img.addEventListener('keydown', function(e){ if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); open(); } });
+  });
+})();
+</script>
 </body>
 </html>
