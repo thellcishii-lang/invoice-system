@@ -116,6 +116,10 @@ class Tenant < ApplicationRecord
     html_mail_link_key.present?
   end
 
+  def clear_html_mail_link!
+    update!(html_mail_link_key_ciphertext: nil)
+  end
+
   def self.smtp_encryptor
     key = ActiveSupport::KeyGenerator.new(Rails.application.secret_key_base).generate_key("tenant-smtp-password", 32)
     ActiveSupport::MessageEncryptor.new(key)

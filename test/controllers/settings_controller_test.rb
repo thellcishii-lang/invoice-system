@@ -146,6 +146,16 @@ class SettingsSmtpTest < ActionDispatch::IntegrationTest
     assert_not tenants(:one).reload.smtp_configured?
   end
 
+  test "clears HTML mail link" do
+    sign_in_as(users(:one))
+    tenants(:one).update!(html_mail_link_key: "hm_test_key")
+    assert tenants(:one).reload.html_mail_linked?
+
+    patch setting_path, params: { tenant: { clear_html_mail_link: "1" } }
+
+    assert_not tenants(:one).reload.html_mail_linked?
+  end
+
   test "test_smtp sends with saved settings" do
     sign_in_as(users(:one))
     tenants(:one).update!(smtp_host: "smtp.zoho.jp", smtp_username: "u",

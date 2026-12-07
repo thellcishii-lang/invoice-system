@@ -51,6 +51,10 @@ class SettingsController < ApplicationController
       @tenant.clear_smtp!
     end
 
+    if params.dig(:tenant, :clear_html_mail_link) == "1"
+      @tenant.clear_html_mail_link!
+    end
+
     if params.dig(:tenant, :document_color_reset) == "1"
       @tenant.update(document_color: nil)
     end
