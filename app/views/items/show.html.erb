@@ -19,6 +19,21 @@
       <dd><%= number_with_delimiter(@item.unit_price) %>円</dd>
     </div>
     <div>
+      <dt class="text-sm text-gray-500">原価</dt>
+      <dd><%= @item.cost_price ? "#{number_with_delimiter(@item.cost_price)}円" : "未設定" %></dd>
+    </div>
+    <div>
+      <dt class="text-sm text-gray-500">粗利</dt>
+      <dd>
+        <% if @item.gross_profit %>
+          <%= number_with_delimiter(@item.gross_profit) %>円
+          <% if @item.gross_margin_rate %>（粗利率 <%= number_with_precision(@item.gross_margin_rate, precision: 1) %>%）<% end %>
+        <% else %>
+          未設定（原価を入れると表示されます）
+        <% end %>
+      </dd>
+    </div>
+    <div>
       <dt class="text-sm text-gray-500">単位</dt>
       <dd><%= @item.unit %></dd>
     </div>

@@ -89,4 +89,74 @@ class ItemsControllerTest < ActionDispatch::IntegrationTest
     end
     assert_redirected_to items_path
   end
+
+  test "updates cost_price via JSON for the inline cost input" do
+    sign_in_as(users(:one))
+
+    patch item_path(items(:one), format: :json), params: { item: { cost_price: 2500 } }, as: :json
+
+    assert_response :success
+    assert_equal 2500, items(:one).reload.cost_price
+  end
+
+  test "JSON update accepts a blank cost price" do
+    sign_in_as(users(:one))
+    items(:one).update!(cost_price: 1000)
+
+    patch item_path(items(:one), format: :json), params: { item: { cost_price: "" } }, as: :json
+
+    assert_response :success
+    assert_nil items(:one).reload.cost_price
+  end
+
+  test "JSON update rejects another tenant's item" do
+    sign_in_as(users(:one))
+
+    patch item_path(items(:other_tenant), format: :json), params: { item: { cost_price: 1 } }, as: :json
+
+    assert_response :not_found
+    assert_nil items(:other_tenant).reload.cost_price
+  end
+
+  test "index renders inline cost inputs and the category accordion" do
+    sign_in_as(users(:one))
+    items(:one).update!(cost_price: 2500)
+    root = tenants(:one).item_categories.create!(name: "材料")
+    tenants(:one).item_categories.create!(name: "建材", parent: root)
+
+    get items_path
+
+    assert_response :success
+    # 原価インライン入力: 既存の原価が入っている
+    assert_match(/value="2500" data-inline-cost-target="input"/, response.body)
+    # アコーディオン: ツリー用コントローラと ▸/▾ ボタン、子は初期状態で折りたたみ
+    assert_match(/data-controller="category-sort category-tree"/, response.body)
+    assert_match(/data-action="click->category-tree#toggle"/, response.body)
+    assert_match(/data-category-children="#{root.id}" class="hidden"/, response.body)
+  end
+
+  test "index expands the selected category and its ancestors" do
+    sign_in_as(users(:one))
+    root = tenants(:one).item_categories.create!(name: "材料")
+    child = tenants(:one).item_categories.create!(name: "建材", parent: root)
+
+    get items_path(category: child.id)
+
+    assert_response :success
+    assert_no_match(/data-category-children="#{root.id}" class="hidden"/, response.body)
+    assert_match(/aria-expanded="true"/, response.body)
+  end
+
+  test "show displays cost price and gross profit" do
+    sign_in_as(users(:one))
+    items(:one).update!(cost_price: 2500)
+
+    get item_path(items(:one))
+
+    assert_response :success
+    assert_match(/原価/, response.body)
+    assert_match(/2,500円/, response.body)
+    assert_match(/37,300円/, response.body)
+    assert_match(/93\.7%/, response.body)
+  end
 end

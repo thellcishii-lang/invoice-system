@@ -1,8 +1,15 @@
 <% selected = (@selected == category.id) %>
+<% children = @children_by_parent[category.id] || [] %>
+<% expanded = (@expanded_ids || []).include?(category.id) %>
 <div class="py-1.5 px-2 rounded-md <%= selected ? "bg-blue-50" : "hover:bg-gray-50" %>" style="margin-left: <%= depth * 1.5 %>rem"
      data-category-node="<%= category.id %>"
      data-action="dragstart->category-sort#dragStart dragover->category-sort#dragOver dragend->category-sort#dragEnd">
   <div class="flex items-center gap-2 flex-wrap">
+    <% if children.any? %>
+      <button type="button" class="inline-flex items-center justify-center min-w-11 min-h-11 text-lg text-gray-600 hover:bg-gray-100 rounded-md" data-action="click->category-tree#toggle" aria-expanded="<%= expanded %>" aria-label="「<%= category.name %>」の子分類の表示を切り替える"><%= expanded ? "▾" : "▸" %></button>
+    <% else %>
+      <span class="inline-block min-w-11" aria-hidden="true"></span>
+    <% end %>
     <span class="cursor-grab text-gray-400 select-none" title="ドラッグで並び替え（同じ階層の中）"
           data-action="mousedown->category-sort#armDrag mouseup->category-sort#disarmDrag">⠿</span>
     <span class="font-mono text-xs text-gray-500"><%= category.full_code %></span>
@@ -12,9 +19,8 @@
     <%= link_to "編集", edit_item_category_path(category), class: "text-xs text-gray-500 hover:underline" %>
   </div>
 </div>
-<% children = @children_by_parent[category.id] || [] %>
 <% if children.any? %>
-  <div data-category-children="<%= category.id %>">
+  <div data-category-children="<%= category.id %>" class="<%= "hidden" unless expanded %>">
     <% children.each do |child| %>
       <%= render "category_node", category: child, depth: depth + 1 %>
     <% end %>

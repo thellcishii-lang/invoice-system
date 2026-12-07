@@ -34,6 +34,12 @@ class ItemsController < ApplicationController
       like = "%#{ActiveRecord::Base.sanitize_sql_like(params[:q])}%"
       @items = @items.where("items.name ILIKE :q OR items.code ILIKE :q", q: like)
     end
+
+    # アコーディオンの初期状態: 選択中の分類とその先祖だけ開いておく
+    @expanded_ids = []
+    if @selected_category
+      @expanded_ids = @selected_category.ancestors.map(&:id) + [ @selected_category.id ]
+    end
   end
 
   def show
@@ -58,9 +64,16 @@ class ItemsController < ApplicationController
 
   def update
     if @item.update(item_params)
-      redirect_to @item, notice: "品目を更新しました。"
+      respond_to do |format|
+        format.html { redirect_to @item, notice: "品目を更新しました。" }
+        # 一覧の原価インライン保存用: 画面遷移なしで保存結果だけ返す
+        format.json { render json: { ok: true, cost_price: @item.cost_price } }
+      end
     else
-      render :edit, status: :unprocessable_entity
+      respond_to do |format|
+        format.html { render :edit, status: :unprocessable_entity }
+        format.json { render json: { ok: false, errors: @item.errors.full_messages }, status: :unprocessable_entity }
+      end
     end
   end
 

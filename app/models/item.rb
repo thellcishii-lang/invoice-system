@@ -25,6 +25,20 @@ class Item < ApplicationRecord
 
   scope :active, -> { where(active: true) }
 
+  # 粗利（単価 − 原価）。原価が未設定なら nil。
+  def gross_profit
+    return nil if cost_price.nil?
+
+    unit_price - cost_price
+  end
+
+  # 粗利率（%）。原価未設定・単価 0 以下なら nil。
+  def gross_margin_rate
+    return nil if cost_price.nil? || unit_price.to_i <= 0
+
+    gross_profit.to_f / unit_price * 100
+  end
+
   before_validation :assign_code, on: :create
 
   validates :name, presence: true
