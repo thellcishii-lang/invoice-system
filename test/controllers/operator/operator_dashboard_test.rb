@@ -50,6 +50,20 @@ class Operator::OperatorDashboardTest < ActionDispatch::IntegrationTest
     assert_includes response.body, "¥4,583"
   end
 
+  test "internal tenant is excluded from MRR and active count but still listed" do
+    Tenant.create!(name: "自社工務店", billing_status: "active", billing_interval: "monthly", edition: "construction", internal: true)
+    sign_in_operator
+    get operator_root_path
+    assert_response :success
+    # 月払い 2,500（テスト商事）のみ。自社用テナント分は加算されない
+    assert_includes response.body, "¥2,500"
+    assert_not_includes response.body, "¥5,000"
+    assert_includes response.body, "契約中</div><div class=\"value\">1件</div>"
+    # 一覧には表示され、自社用と分かる
+    assert_includes response.body, "自社工務店"
+    assert_includes response.body, "自社用"
+  end
+
   test "cancelled tenant shows 解約済" do
     @tenant.update!(billing_status: "cancelled", contract_ended_at: 1.day.ago)
     sign_in_operator

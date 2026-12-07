@@ -23,6 +23,19 @@ class Operator::TenantsControllerTest < ActionDispatch::IntegrationTest
     assert_not @tenant.reload.html_mail_enabled?
   end
 
+  test "operator can switch a tenant between internal and billable" do
+    sign_in_operator
+    assert_not @tenant.internal?
+
+    patch operator_tenant_path(@tenant), params: { tenant: { internal: true } }
+    assert_redirected_to operator_root_path
+    assert @tenant.reload.internal?
+
+    patch operator_tenant_path(@tenant), params: { tenant: { internal: false } }
+    assert_redirected_to operator_root_path
+    assert_not @tenant.reload.internal?
+  end
+
   test "switching requires operator login" do
     patch operator_tenant_path(@tenant), params: { tenant: { html_mail_enabled: true } }
 
@@ -49,6 +62,7 @@ class Operator::TenantsControllerTest < ActionDispatch::IntegrationTest
     tenant = Tenant.order(:created_at).last
     assert tenant.construction?
     assert tenant.billing_active?
+    assert tenant.internal?
     assert_nil tenant.stripe_customer_id
     assert_nil tenant.stripe_subscription_id
     assert_equal "info@yamada-koumuten.example", tenant.users.first.email_address

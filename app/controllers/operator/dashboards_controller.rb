@@ -7,14 +7,17 @@ module Operator
       @tenants = Tenant.includes(:users).order(created_at: :desc)
       @construction_tenants = @tenants.select(&:construction?)
       @general_tenants = @tenants.reject(&:construction?)
+      # 販売先の集計対象は自社用テナントを除いたもの。一覧自体には自社用も表示する。
+      @billable_tenants = @tenants.reject(&:internal?)
       @applications_by_tenant = SignupApplication.where.not(tenant_id: nil).index_by(&:tenant_id)
       @pending_applications = SignupApplication.where(status: "pending").order(created_at: :desc)
 
-      @active_count = @tenants.count { |t| display_status(t) == :active }
-      @suspended_count = @tenants.count { |t| display_status(t) == :suspended }
-      @cancelled_count = @tenants.count { |t| display_status(t) == :cancelled }
+      @active_count = @billable_tenants.count { |t| display_status(t) == :active }
+      @suspended_count = @billable_tenants.count { |t| display_status(t) == :suspended }
+      @cancelled_count = @billable_tenants.count { |t| display_status(t) == :cancelled }
       # MRR（税別）: 月払いは月額そのまま、年払いは年額を12で割った月換算
-      @mrr = @tenants.sum do |t|
+      # 自社用テナントは販売先の集計から除く。
+      @mrr = @billable_tenants.sum do |t|
         next 0 unless display_status(t) == :active
 
         t.yearly? ? (YEARLY_PRICE / 12.0).round : MONTHLY_PRICE

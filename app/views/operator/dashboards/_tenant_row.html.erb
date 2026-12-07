@@ -1,6 +1,15 @@
 <tr>
   <td><strong><%= tenant.name %></strong></td>
   <td>
+    <% if tenant.internal? %>
+      <span class="badge badge-active">自社用</span>
+      <%= button_to "販売先にする", operator_tenant_path(tenant), method: :patch, params: { tenant: { internal: false } } %>
+    <% else %>
+      <span style="color:#94a3b8;">販売先</span>
+      <%= button_to "自社用にする", operator_tenant_path(tenant), method: :patch, params: { tenant: { internal: true } } %>
+    <% end %>
+  </td>
+  <td>
     <% if app %>
       <%= app.contact_name %><br>
       <span style="color:#64748b;"><%= app.email %></span>

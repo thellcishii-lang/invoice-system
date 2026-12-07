@@ -11,6 +11,8 @@ module Operator
     def create
       @tenant = Tenant.new(tenant_params)
       @tenant.billing_status = :active
+      # 運営者が手動で発行するテナントは決済を経ないので、既定で自社用（集計対象外）にする。
+      @tenant.internal = true
       @contact_name = params[:contact_name].to_s.strip
       @user = @tenant.users.build(
         name: @contact_name,
@@ -49,6 +51,10 @@ module Operator
         tenant.update!(site_videos_100_enabled: params.dig(:tenant, :site_videos_100_enabled) == "true")
         redirect_to operator_root_path,
                     notice: "#{tenant.name} の動画100本枠を #{tenant.site_videos_100_enabled? ? 'ON' : 'OFF'} にしました。"
+      elsif params[:tenant]&.key?(:internal)
+        tenant.update!(internal: params.dig(:tenant, :internal) == "true")
+        redirect_to operator_root_path,
+                    notice: "#{tenant.name} を #{tenant.internal? ? '自社用' : '販売先'} にしました。"
       else
         redirect_to operator_root_path, alert: "切り替える項目がありません。"
       end
