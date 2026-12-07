@@ -3,7 +3,7 @@
   <div class="self-center cursor-grab text-gray-400 px-1 select-none" title="ドラッグで並び替え"
        data-action="mousedown->document-lines#armDrag mouseup->document-lines#disarmDrag">⠿</div>
 
-  <div class="w-44 relative">
+  <div class="w-44 relative line-num">
     <%= line_form.label :item_id, "品目マスタ", class: "text-xs text-gray-500" %>
     <% current_item = @items.find { |item| item.id == line_form.object.item_id } %>
     <input type="text" class="item-search block shadow-sm rounded-md border border-gray-400 px-2 py-2 mt-1 w-full"
@@ -20,10 +20,7 @@
     <%= line_form.text_field :name, required: true, class: "block shadow-sm rounded-md border border-gray-400 px-2 py-2 mt-1 w-full" %>
   </div>
 
-  <label class="flex items-center gap-1 text-xs text-gray-500 self-center whitespace-nowrap" title="数量・単価のない、見出し・注記用の行にします">
-    <%= line_form.check_box :text_only, data: { action: "change->document-lines#toggleTextOnly" } %>
-    文字だけの行
-  </label>
+  <%= line_form.hidden_field :text_only %>
 
   <div class="w-20 line-num">
     <%= line_form.label :quantity, "数量", class: "text-xs text-gray-500" %>

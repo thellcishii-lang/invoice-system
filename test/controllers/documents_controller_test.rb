@@ -60,6 +60,42 @@ class DocumentsControllerTest < ActionDispatch::IntegrationTest
     assert_match ERB::Util.html_escape(items(:one).name), response.body
   end
 
+  test "new renders the two line buttons and no text-only checkbox" do
+    sign_in_as(users(:one))
+
+    get new_document_path(kind: "estimate")
+
+    assert_response :success
+    assert_match "＋ 明細を追加", response.body
+    assert_match "＋ テキスト行", response.body
+    assert_match 'data-document-lines-target="textTemplate"', response.body
+    assert_no_match "文字だけの行", response.body
+  end
+
+  test "creates a document with a text-only line that does not affect totals" do
+    sign_in_as(users(:one))
+
+    assert_difference("Document.count", 1) do
+      post documents_path, params: { document: {
+        kind: "estimate",
+        client_id: clients(:one).id,
+        issue_date: "2026-12-07",
+        title: "見出しテスト",
+        document_lines_attributes: [
+          { name: "【工事一式】", text_only: "true" },
+          { name: "作業費", quantity: 1, unit_price: 1000, tax_rate: "standard" }
+        ]
+      } }
+    end
+
+    document = Document.order(:id).last
+    heading = document.document_lines.find { |line| line.name == "【工事一式】" }
+    assert heading.text_only?
+    assert_equal 0, heading.amount
+    assert_equal 1000, document.subtotal
+    assert_equal 1100, document.total
+  end
+
   test "show renders lines, totals and tax breakdown" do
     sign_in_as(users(:one))
 

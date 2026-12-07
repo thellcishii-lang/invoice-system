@@ -2,7 +2,7 @@ import { Controller } from "@hotwired/stimulus"
 
 // 帳票フォームの明細行の追加・削除と、品目マスタ選択時の明細への反映を行う
 export default class extends Controller {
-  static targets = ["container", "template"]
+  static targets = ["container", "template", "textTemplate"]
   static values = { items: Array }
 
   connect() {
@@ -58,15 +58,11 @@ export default class extends Controller {
   }
 
   // --- 文字だけの行（数量・単価などの入力欄を隠して無効化する） ---
-  toggleTextOnly(event) {
-    const row = event.target.closest("[data-line-row]")
-    if (row) this.applyTextOnly(row, event.target.checked)
-  }
-
+  // text_only は hidden フィールドで持つ（「＋ テキスト行」で追加する行は true）。
   syncTextOnly() {
     this.element.querySelectorAll("[data-line-row]").forEach((row) => {
-      const checkbox = row.querySelector("input[type='checkbox'][name$='[text_only]']")
-      if (checkbox) this.applyTextOnly(row, checkbox.checked)
+      const field = row.querySelector("input[type='hidden'][name$='[text_only]']")
+      if (field) this.applyTextOnly(row, field.value === "true")
     })
   }
 
@@ -91,6 +87,15 @@ export default class extends Controller {
     event.preventDefault()
     const content = this.templateTarget.innerHTML.replaceAll("NEW_RECORD", Date.now().toString())
     this.containerTarget.insertAdjacentHTML("beforeend", content)
+    this.syncTextOnly()
+    this.restripe()
+  }
+
+  addText(event) {
+    event.preventDefault()
+    const content = this.textTemplateTarget.innerHTML.replaceAll("NEW_RECORD", Date.now().toString())
+    this.containerTarget.insertAdjacentHTML("beforeend", content)
+    this.syncTextOnly()
     this.restripe()
   }
 

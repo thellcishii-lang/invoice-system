@@ -128,7 +128,16 @@
       <% end %>
     </template>
 
-    <button type="button" data-action="document-lines#add" class="btn">＋ 明細を追加</button>
+    <template data-document-lines-target="textTemplate">
+      <%= form.fields_for :document_lines, DocumentLine.new(text_only: true), child_index: "NEW_RECORD" do |line_form| %>
+        <%= render "line_fields", line_form: line_form %>
+      <% end %>
+    </template>
+
+    <div class="flex gap-2">
+      <button type="button" data-action="document-lines#add" class="btn">＋ 明細を追加</button>
+      <button type="button" data-action="document-lines#addText" class="btn">＋ テキスト行</button>
+    </div>
   </div>
 
   <div class="my-5">
