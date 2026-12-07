@@ -23,6 +23,16 @@ class DocumentPdf
   }.freeze
   # 印刷画面と同じく、明細表は11行まで空行で埋める
   ITEM_ROWS = 11
+  # 空白行1行の高さ（draw_items で空白行に指定する高さ）
+  BLANK_ROW_HEIGHT = 20
+  # 1ページに収める際、帳票の末尾とページ下端の間に最低限あける余白
+  FILL_SAFETY = 20
+  # 明細表の列幅（単一表・分割表で共通）
+  ITEM_COLUMN_WIDTHS = { 0 => 208, 1 => 52, 2 => 38, 3 => 84, 4 => 38, 5 => 90 }.freeze
+  # ページ番号（2ページ目以降、ページ下部中央に "<page>/<total>"）
+  PAGE_NUMBER_SIZE = 9
+  PAGE_NUMBER_TOP = 22
+  PAGE_NUMBER_HEIGHT = 12
 
   def initialize(document)
     @document = document
@@ -30,27 +40,83 @@ class DocumentPdf
   end
 
   def render
+    probe = build_pdf(:natural)
+    if probe.page_count == 1
+      extra = ((probe.cursor - FILL_SAFETY) / BLANK_ROW_HEIGHT).floor
+      return stamp_and_render(build_pdf(:filled, extra)) if extra.positive?
+
+      return stamp_and_render(probe)
+    end
+    @trailing_height = measure_trailing_height
+    stamp_and_render(build_pdf(:paginated))
+  end
+
+  private
+
+  # ページ番号は本文の描画が終わってから打つ（Prawn の number_pages は
+  # 呼び出し時点のページ数で回るため）。フッターの描画で、本文の配置や
+  # ページ数には影響しない。1ページ目には付けない。
+  # 注意: <page> は「番号を打ったページ」の通し番号になるため、1ページ目を
+  # 除外すると2ページ目が「1/2」になってしまう。物理ページ番号を表示する
+  # ために start_count_at: 2 で数え始める。
+  def stamp_and_render(doc)
+    doc.number_pages("<page>/<total>",
+                     at: [ doc.bounds.absolute_left, PAGE_NUMBER_TOP ],
+                     width: doc.bounds.width, height: PAGE_NUMBER_HEIGHT,
+                     align: :center, size: PAGE_NUMBER_SIZE,
+                     start_count_at: 2,
+                     page_filter: ->(page) { page > 1 })
+    doc.render
+  end
+
+  def build_pdf(items_mode, extra_blank_rows = 0)
     Prawn::Document.new(page_size: "A4", margin: [ 34, 42, 34, 42 ]) do |pdf|
       @pdf = pdf
-      @pdf.font_families.update(FONT_NAME => { normal: FONT_PATH.to_s, bold: FONT_PATH.to_s })
-      @pdf.font FONT_NAME
-      @pdf.font_size 11
+      setup_font
       draw_logo(:top) if logo_at?(:top)
       draw_title_band
       draw_meta
       draw_parties
       draw_summary
       draw_bank_details if bank_details?
-      draw_items
+      case items_mode
+      when :natural then draw_items(0)
+      when :filled then draw_items(extra_blank_rows)
+      when :paginated then draw_items_paginated
+      end
       draw_totals
       draw_tax_breakdown if tax_breakdown?
       draw_remarks
       draw_logo(:bottom) if logo_at?(:bottom)
       draw_stamp_boxes
-    end.render
+    end
   end
 
-  private
+  def setup_font
+    @pdf.font_families.update(FONT_NAME => { normal: FONT_PATH.to_s, bold: FONT_PATH.to_s })
+    @pdf.font FONT_NAME
+    @pdf.font_size 11
+  end
+
+  # 合計・備考・確認印ブロックの高さを、実際の描画で測る。
+  # 分割表の最終ページにこの分の余白を残すために使う。
+  def measure_trailing_height
+    saved_pdf = @pdf
+    height = nil
+    Prawn::Document.new(page_size: "A4", margin: [ 34, 42, 34, 42 ]) do |pdf|
+      @pdf = pdf
+      setup_font
+      start = @pdf.cursor
+      draw_totals
+      draw_tax_breakdown if tax_breakdown?
+      draw_remarks
+      draw_logo(:bottom) if logo_at?(:bottom)
+      draw_stamp_boxes
+      height = start - @pdf.cursor
+    end
+    @pdf = saved_pdf
+    height
+  end
 
   def logo_at?(position)
     @tenant.logo_image? && @tenant.logo_placement_value == position.to_s && !@document.received_order?
@@ -220,7 +286,7 @@ class DocumentPdf
     @pdf.move_down 12
   end
 
-  def draw_items
+  def draw_items(extra_blank_rows = 0)
     header = [ "品名", "数量", "単位", "単価（#{@tenant.inclusive? ? '税込' : '税抜'}）", "税率", "金額" ]
     rows = @document.document_lines.map do |line|
       if line.text_only?
@@ -232,10 +298,11 @@ class DocumentPdf
       end
     end
     [ ITEM_ROWS - rows.size, 0 ].max.times { rows << [ "", "", "", "", "", "" ] }
+    extra_blank_rows.times { rows << [ "", "", "", "", "", "" ] }
     line_count = @document.document_lines.size
     striped = @tenant.document_striped?
     @pdf.table([ header ] + rows, header: true,
-               column_widths: { 0 => 208, 1 => 52, 2 => 38, 3 => 84, 4 => 38, 5 => 90 },
+               column_widths: ITEM_COLUMN_WIDTHS,
                cell_style: { size: 11, padding: [ 4, 6 ], border_color: "666666" }) do
       row(0).background_color = "f0f0f0"
       columns(1).align = :right
@@ -246,6 +313,131 @@ class DocumentPdf
       if striped
         rows.each_index { |i| row(i + 1).background_color = "eef2f7" if i.odd? }
       end
+    end
+  end
+
+  # 明細表が複数ページにまたがる場合、ページごとに表を分けて描き、各ページの
+  # 表の末尾にそのページの行だけの「ページ小計」行を入れる。単一ページの帳票
+  # では使わない（合計表がその役割を果たす）。
+  def draw_items_paginated
+    rows = items_table_rows
+    header = items_table_header
+    header_h = items_row_height(header)
+    subtotal_h = items_subtotal_row_height
+    first_available = @pdf.cursor
+    chunks = paginate_items(rows, header_h, subtotal_h, first_available)
+    global_index = 0
+    chunks.each_with_index do |chunk, page_index|
+      @pdf.start_new_page if page_index.positive?
+      draw_items_chunk(chunk, header, global_index)
+      global_index += chunk.size
+    end
+  end
+
+  # 明細行＋11行までの空白行。各行の高さは Prawn の height_of で測る
+  # （セル余白込み。実測で prawn-table の行高と一致することを確認済み）。
+  def items_table_rows
+    rows = @document.document_lines.map do |line|
+      if line.text_only?
+        cells = [ { content: line.name, colspan: 6 } ]
+        amount = 0
+      else
+        cells = [ line.name, format_quantity(line.quantity), line.unit.to_s,
+                  "#{yen(line.unit_price)}円", tax_rate_label(line.tax_rate).to_s,
+                  "#{yen(line.amount)}円" ]
+        amount = line.amount.to_i
+      end
+      { cells: cells, amount: amount, height: items_row_height(cells), blank: false }
+    end
+    [ ITEM_ROWS - rows.size, 0 ].max.times do
+      rows << { cells: [ "", "", "", "", "", "" ], amount: 0, height: BLANK_ROW_HEIGHT, blank: true }
+    end
+    rows
+  end
+
+  def items_table_header
+    [ "品名", "数量", "単位", "単価（#{@tenant.inclusive? ? '税込' : '税抜'}）", "税率", "金額" ]
+  end
+
+  def items_row_height(cells)
+    if cells.size == 1 && cells[0].is_a?(Hash) && cells[0][:colspan]
+      @pdf.height_of(cells[0][:content].to_s, width: ITEM_COLUMN_WIDTHS.values.sum - 12) + 8
+    else
+      cells.each_with_index.map do |cell, i|
+        @pdf.height_of(cell.to_s, width: ITEM_COLUMN_WIDTHS[i] - 12) + 8
+      end.max
+    end
+  end
+
+  # ページ小計行の高さ。金額はページ小計が最大でも総小計を超えないので、
+  # 総小計の金額で測った値を上限として使う（チャンクごとの合計に依存しない）。
+  def items_subtotal_row_height
+    label_h = @pdf.height_of("ページ小計", width: ITEM_COLUMN_WIDTHS.values_at(0, 1, 2, 3, 4).sum - 12) + 8
+    amount_h = @pdf.height_of("#{yen(@document.subtotal)}円", width: ITEM_COLUMN_WIDTHS[5] - 12) + 8
+    [ label_h, amount_h ].max
+  end
+
+  def subtotal_row_cells(sum)
+    [ { content: "ページ小計", colspan: 5 }, "#{yen(sum)}円" ]
+  end
+
+  # 行をページ単位に分ける。各ページは見出し＋行＋ページ小計行で収まる
+  # ように詰める。1行だけではページに収まらない場合はそのまま入れる。
+  def paginate_items(rows, header_h, subtotal_h, first_available)
+    chunks = []
+    current = []
+    current_h = header_h + subtotal_h
+    available = first_available
+    rows.each do |row|
+      if !current.empty? && current_h + row[:height] > available
+        chunks << current
+        current = []
+        current_h = header_h + subtotal_h
+        available = @pdf.bounds.height
+      end
+      current << row
+      current_h += row[:height]
+    end
+    chunks << current unless current.empty?
+    ensure_trailing_fits(chunks, header_h, subtotal_h, first_available)
+    chunks
+  end
+
+  # 最終チャンクは合計・備考・確認印と同ページに収まる必要がある。
+  # 収まらなければ行を次のチャンクへ移し、新しい最終ページを作る。
+  def ensure_trailing_fits(chunks, header_h, subtotal_h, first_available)
+    loop do
+      last = chunks.last
+      last_h = header_h + subtotal_h + last.sum { |row| row[:height] }
+      available = chunks.size == 1 ? first_available : @pdf.bounds.height
+      break if last_h + @trailing_height <= available
+      break if last.size <= 1
+
+      chunks << [ last.pop ]
+    end
+  end
+
+  def draw_items_chunk(chunk, header, global_index)
+    subtotal = chunk.sum { |row| row[:amount] }
+    table_rows = [ header ] + chunk.map { |row| row[:cells] } + [ subtotal_row_cells(subtotal) ]
+    striped = @tenant.document_striped?
+    @pdf.table(table_rows, header: true,
+               column_widths: ITEM_COLUMN_WIDTHS,
+               cell_style: { size: 11, padding: [ 4, 6 ], border_color: "666666" }) do
+      row(0).background_color = "f0f0f0"
+      columns(1).align = :right
+      columns(3).align = :right
+      columns(5).align = :right
+      cells.borders = [ :left, :right, :top, :bottom ]
+      chunk.each_with_index do |row, i|
+        row(i + 1).height = BLANK_ROW_HEIGHT if row[:blank]
+      end
+      if striped
+        chunk.each_with_index do |row, i|
+          row(i + 1).background_color = "eef2f7" if (global_index + i).odd?
+        end
+      end
+      row(table_rows.size - 1).font_style = :bold
     end
   end
 
