@@ -38,6 +38,7 @@
     <%= link_to "← 前月", report_path(month: (@month << 1).strftime("%Y-%m")), class: "text-blue-600 hover:underline text-sm" %>
     <span class="font-bold"><%= @month.strftime("%Y年%-m月") %></span>
     <%= link_to "翌月 →", report_path(month: (@month >> 1).strftime("%Y-%m")), class: "text-blue-600 hover:underline text-sm" %>
+    <%= link_to "PDFで出す", report_path(month: @month.strftime("%Y-%m"), format: :pdf), class: "btn ml-auto" %>
   </div>
   <p class="text-sm mb-3">
     請求額合計 <%= number_with_delimiter(@month_billed) %>円

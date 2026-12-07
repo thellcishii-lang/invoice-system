@@ -75,4 +75,23 @@ class ReportsControllerTest < ActionDispatch::IntegrationTest
 
     assert_redirected_to new_session_path
   end
+
+  test "PDF monthly report downloads for the selected month" do
+    create_invoice(issue_date: Date.current, unit_price: 10000, number: "TEST-PDF-001")
+
+    get report_path(month: Date.current.strftime("%Y-%m"), format: :pdf)
+
+    assert_response :success
+    assert_equal "application/pdf", response.media_type
+    # Content-Disposition の日本語は RFC 5987 で % エンコードされるのでデコードして比べる
+    assert_match "月別レポート_2026-11.pdf", CGI.unescape(response.headers["Content-Disposition"])
+    assert response.body.start_with?("%PDF")
+  end
+
+  test "PDF filename follows the month param" do
+    get report_path(month: "2026-10", format: :pdf)
+
+    assert_response :success
+    assert_match "月別レポート_2026-10.pdf", CGI.unescape(response.headers["Content-Disposition"])
+  end
 end

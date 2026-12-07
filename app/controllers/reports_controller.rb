@@ -34,6 +34,21 @@ class ReportsController < ApplicationController
     @month_unpaid = @invoices.sum { |document| [ document.balance, 0 ].max }
     @month_cost = @invoices.sum(&:cost_total)
     @month_gross_profit = @invoices.sum(&:gross_profit)
+
+    respond_to do |format|
+      format.html
+      format.pdf do
+        send_data MonthlyReportPdf.new(
+          month: @month, invoices: @invoices, rows: @rows, tenant_name: tenant.name,
+          month_billed: @month_billed, month_received: @month_received,
+          month_unpaid: @month_unpaid, month_cost: @month_cost,
+          month_gross_profit: @month_gross_profit,
+          unpaid_balance: @unpaid_balance, overdue_count: @overdue_count
+        ).render,
+                  filename: "月別レポート_#{@month.strftime('%Y-%m')}.pdf",
+                  type: "application/pdf", disposition: "attachment"
+      end
+    end
   end
 
   private
