@@ -160,10 +160,11 @@ class Tenant < ApplicationRecord
   SEAL_RESIZE_LIMIT = [ 400, 400 ].freeze
   LOGO_RESIZE_LIMIT = [ 1200, 400 ].freeze
 
-  # アップロードされた印鑑画像を縮小して保存する。成功したら true、
-  # 形式が不正ならエラーを追加して false。
+  # アップロードされた印鑑画像を縮小して保存する。白い背景は透明にして
+  # 保存する（赤い印影だけが残る）。成功したら true、形式が不正なら
+  # エラーを追加して false。
   def attach_seal(uploaded_file)
-    store_image(uploaded_file, :seal_image, SEAL_RESIZE_LIMIT) do |data, content_type|
+    store_image(uploaded_file, :seal_image, SEAL_RESIZE_LIMIT, remove_white_background: true) do |data, content_type|
       self.seal_image_data = data
       self.seal_image_content_type = content_type
     end
@@ -307,7 +308,7 @@ class Tenant < ApplicationRecord
   # 画像を検証し、大きければ resize_to_limit で縮小してから Base64 で渡す。
   # libvips が無い環境（CI等）では縮小せずそのまま保存する。本番（Docker）には
   # libvips が入っているので、必ず縮小される。
-  def store_image(uploaded_file, attribute, resize_limit)
+  def store_image(uploaded_file, attribute, resize_limit, remove_white_background: false)
     unless IMAGE_CONTENT_TYPES.include?(uploaded_file.content_type)
       errors.add(attribute, "はPNGまたはJPEGの画像にしてください")
       return false
@@ -317,10 +318,10 @@ class Tenant < ApplicationRecord
       return false
     end
 
-    bytes = shrink_image(uploaded_file, resize_limit)
+    bytes, content_type = shrink_image(uploaded_file, resize_limit, remove_white_background: remove_white_background)
     return false if bytes.nil?
 
-    yield Base64.strict_encode64(bytes), uploaded_file.content_type
+    yield Base64.strict_encode64(bytes), content_type
     save
   rescue => e
     Rails.logger.error("image store failed: #{e.class}: #{e.message}")
@@ -328,14 +329,38 @@ class Tenant < ApplicationRecord
     false
   end
 
-  def shrink_image(uploaded_file, resize_limit)
+  def shrink_image(uploaded_file, resize_limit, remove_white_background: false)
     require "image_processing/vips"
     path = uploaded_file.tempfile ? uploaded_file.tempfile.path : uploaded_file.path
     processed = ImageProcessing::Vips.source(path).resize_to_limit(resize_limit[0], resize_limit[1]).call
-    File.binread(processed.path)
+    bytes = File.binread(processed.path)
+    unless remove_white_background
+      return [ bytes, uploaded_file.content_type ]
+    end
+    png = remove_white_background(bytes)
+    png ? [ png, "image/png" ] : [ bytes, uploaded_file.content_type ]
   rescue LoadError
     uploaded_file.rewind
-    uploaded_file.read
+    [ uploaded_file.read, uploaded_file.content_type ]
+  end
+
+  # 印鑑画像の白い背景を透明にする。白（輝度255）→透明、235以下→不透明、
+  # その間はなめらかに変わるので輪郭がギザギザにならない。赤い印影
+  # （輝度が低い）はそのまま残る。失敗したら nil（背景ありのまま保存）。
+  def remove_white_background(bytes)
+    require "vips"
+    image = Vips::Image.new_from_buffer(bytes, "")
+    return nil unless image.bands >= 3
+
+    luminance = image[0..2].colourspace("b-w")
+    alpha = luminance.linear(-17, 4335).cast("uchar")
+    if image.bands == 4
+      alpha = alpha.multiply(image[3]).linear(1.0 / 255, 0).cast("uchar")
+    end
+    image[0..2].bandjoin(alpha).write_to_buffer(".png")
+  rescue => e
+    Rails.logger.error("seal background removal failed: #{e.class}: #{e.message}")
+    nil
   end
 
   public
