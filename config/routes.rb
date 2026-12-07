@@ -29,6 +29,7 @@ Rails.application.routes.draw do
   resource :setting, only: %i[ show update ] do
     post :test_smtp
     post :test_html_mail_link
+    patch :account
   end
   resources :clients
   resources :units, only: %i[ create ]

@@ -317,4 +317,40 @@
       <%= button_to "テスト送信（保存済みの設定で、御社のアドレス宛に送ります）", test_smtp_setting_path, class: "btn" %>
     </div>
   <% end %>
+
+  <h2 class="font-bold text-xl mt-8 mb-3">自分のログイン情報</h2>
+  <p class="text-gray-500 text-sm mb-3">
+    ログインに使うメールアドレスとパスワードを変更できます。保存後は新しいアドレス・パスワードでログインしてください。
+  </p>
+
+  <% if @user.errors.any? %>
+    <div class="py-2 px-3 bg-red-50 mb-5 text-red-500 font-medium rounded-lg">
+      <ul>
+        <% @user.errors.full_messages.each do |message| %>
+          <li><%= message %></li>
+        <% end %>
+      </ul>
+    </div>
+  <% end %>
+
+  <%= form_with model: @user, url: account_setting_path, method: :patch, class: "contents" do |form| %>
+    <div class="my-5">
+      <%= form.label :email_address, "ログインアドレス" %>
+      <%= form.email_field :email_address, required: true, class: "block shadow-sm rounded-md border border-gray-400 px-3 py-2 mt-2 w-full" %>
+    </div>
+
+    <div class="my-5">
+      <%= form.label :password, "新しいパスワード" %>
+      <%= form.password_field :password, autocomplete: "new-password", placeholder: "変更しない場合は空欄", class: "block shadow-sm rounded-md border border-gray-400 px-3 py-2 mt-2 w-full" %>
+    </div>
+
+    <div class="my-5">
+      <%= form.label :password_confirmation, "新しいパスワード（確認）" %>
+      <%= form.password_field :password_confirmation, autocomplete: "new-password", placeholder: "変更しない場合は空欄", class: "block shadow-sm rounded-md border border-gray-400 px-3 py-2 mt-2 w-full" %>
+    </div>
+
+    <div class="inline">
+      <%= form.submit "ログイン情報を保存する", class: "btn btn-primary" %>
+    </div>
+  <% end %>
 </div>

@@ -156,6 +156,41 @@ class SettingsSmtpTest < ActionDispatch::IntegrationTest
     assert_not tenants(:one).reload.html_mail_linked?
   end
 
+  test "updates own login email" do
+    sign_in_as(users(:one))
+
+    patch account_setting_path, params: { user: { email_address: "new-address@example.co.jp" } }
+
+    assert_redirected_to setting_path
+    assert_equal "new-address@example.co.jp", users(:one).reload.email_address
+  end
+
+  test "updates own password and keeps it when blank" do
+    sign_in_as(users(:one))
+
+    patch account_setting_path, params: { user: { email_address: users(:one).email_address,
+                                                  password: "new-password-123",
+                                                  password_confirmation: "new-password-123" } }
+
+    assert_redirected_to setting_path
+    assert users(:one).reload.authenticate("new-password-123")
+
+    patch account_setting_path, params: { user: { email_address: users(:one).email_address,
+                                                  password: "", password_confirmation: "" } }
+
+    assert_redirected_to setting_path
+    assert users(:one).reload.authenticate("new-password-123")
+  end
+
+  test "rejects duplicate login email" do
+    sign_in_as(users(:one))
+
+    patch account_setting_path, params: { user: { email_address: users(:two).email_address } }
+
+    assert_response :unprocessable_entity
+    assert_not_equal users(:two).email_address, users(:one).reload.email_address
+  end
+
   test "test_smtp sends with saved settings" do
     sign_in_as(users(:one))
     tenants(:one).update!(smtp_host: "smtp.zoho.jp", smtp_username: "u",

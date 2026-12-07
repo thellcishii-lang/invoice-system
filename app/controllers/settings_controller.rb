@@ -1,7 +1,24 @@
 class SettingsController < ApplicationController
   def show
     @tenant = Current.tenant
+    @user = Current.user
     @api_keys = Current.tenant.api_keys.order(:id)
+  end
+
+  # 自分のログインアドレス・パスワードの変更。パスワードは空欄なら保持する。
+  def account
+    @user = Current.user
+    attrs = params.require(:user).permit(:email_address, :password, :password_confirmation)
+    attrs.delete(:password) if attrs[:password].blank?
+    attrs.delete(:password_confirmation) if attrs[:password_confirmation].blank?
+
+    if @user.update(attrs)
+      redirect_to setting_path, notice: "ログイン情報を保存しました。"
+    else
+      @tenant = Current.tenant
+      @api_keys = Current.tenant.api_keys.order(:id)
+      render :show, status: :unprocessable_entity
+    end
   end
 
   def test_html_mail_link
