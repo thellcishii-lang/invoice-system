@@ -5,6 +5,8 @@ module Operator
 
     def show
       @tenants = Tenant.includes(:users).order(created_at: :desc)
+      @construction_tenants = @tenants.select(&:construction?)
+      @general_tenants = @tenants.reject(&:construction?)
       @applications_by_tenant = SignupApplication.where.not(tenant_id: nil).index_by(&:tenant_id)
       @pending_applications = SignupApplication.where(status: "pending").order(created_at: :desc)
 

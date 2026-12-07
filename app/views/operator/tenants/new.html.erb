@@ -1,0 +1,39 @@
+<div class="login-box" style="max-width:520px;">
+  <h1 style="font-size:18px; margin-top:0;">テナントを追加</h1>
+  <p style="font-size:13px; color:#64748b;">Stripe決済なしでテナントを発行します。作成後、担当者に招待メール（パスワード設定リンク・72時間有効）を送ります。</p>
+
+  <% if @tenant.errors.any? || @user.errors.any? %>
+    <div class="alert" style="margin-bottom:16px;">
+      <ul style="margin:0; padding-left:18px;">
+        <% (@tenant.errors.full_messages + @user.errors.full_messages).uniq.each do |message| %>
+          <li><%= message %></li>
+        <% end %>
+      </ul>
+    </div>
+  <% end %>
+
+  <%= form_with model: @tenant, url: operator_tenants_path do |f| %>
+    <div class="field">
+      <%= f.label :name, "会社名" %>
+      <%= f.text_field :name, required: true, autocomplete: "organization" %>
+    </div>
+    <div class="field">
+      <%= f.label :email, "メールアドレス" %>
+      <%= f.email_field :email, required: true, autocomplete: "email" %>
+    </div>
+    <div class="field">
+      <label for="contact_name">担当者名</label>
+      <%= text_field_tag :contact_name, @contact_name, required: true, autocomplete: "name" %>
+    </div>
+    <div class="field">
+      <%= f.label :edition, "版" %>
+      <%= f.select :edition, [[ "一般", "general" ], [ "建築", "construction" ]] %>
+    </div>
+    <div class="field">
+      <%= f.label :billing_interval, "支払い区分" %>
+      <%= f.select :billing_interval, [[ "月払い", "monthly" ], [ "年払い", "yearly" ]] %>
+    </div>
+    <button class="btn" type="submit" style="width:100%;">テナントを作成して招待メールを送る</button>
+  <% end %>
+  <p style="font-size:13px; margin-top:14px;"><%= link_to "← 販売先ダッシュボードに戻る", operator_root_path %></p>
+</div>

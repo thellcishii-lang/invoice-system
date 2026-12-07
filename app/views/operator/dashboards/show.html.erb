@@ -8,78 +8,47 @@
   <div class="card"><div class="label">今月の申込</div><div class="value"><%= @signups_this_month %>件</div></div>
 </div>
 
-<h2 style="font-size:16px;">販売先一覧</h2>
+<h2 style="font-size:16px;">販売先一覧
+  <%= link_to "＋ テナントを追加", new_operator_tenant_path, class: "btn", style: "float:right; text-decoration:none; font-size:13px; padding:7px 14px;" %>
+</h2>
+
+<h3 style="font-size:15px; margin-top:20px;">建築版（<%= @construction_tenants.size %>件）</h3>
+<% if @construction_tenants.any? %>
 <table>
   <thead>
     <tr>
-      <th>会社名</th><th>担当者 / メール</th><th>版</th><th>プラン</th><th>契約開始</th><th>状態</th>
+      <th>会社名</th><th>担当者 / メール</th><th>プラン</th><th>契約開始</th><th>状態</th>
       <th>メンバー</th><th>帳票</th><th>HTMLメール</th><th>現場写真</th><th>動画100本枠</th><th>Stripe</th>
     </tr>
   </thead>
   <tbody>
-    <% @tenants.each do |tenant| %>
-      <% app = @applications_by_tenant[tenant.id] %>
-      <% status = display_status(tenant) %>
-      <tr>
-        <td><strong><%= tenant.name %></strong></td>
-        <td>
-          <% if app %>
-            <%= app.contact_name %><br>
-            <span style="color:#64748b;"><%= app.email %></span>
-          <% else %>
-            <span style="color:#94a3b8;">（手動発行）</span>
-          <% end %>
-        </td>
-        <td><%= tenant.construction? ? "建築" : "一般" %></td>
-        <td><%= tenant.yearly? ? "年払い" : "月払い" %></td>
-        <td><%= tenant.created_at.strftime("%Y/%m/%d") %></td>
-        <td>
-          <span class="badge badge-<%= status %>">
-            <%= { active: "契約中", suspended: "停止中", cancelled: "解約済", none: "対象外" }[status] %>
-          </span>
-        </td>
-        <td><%= tenant.users.size %></td>
-        <td><%= tenant.documents.size %></td>
-        <td>
-          <% if tenant.html_mail_enabled? %>
-            <span class="badge badge-active">ON</span>
-            <%= button_to "OFFにする", operator_tenant_path(tenant), method: :patch, params: { tenant: { html_mail_enabled: false } } %>
-          <% else %>
-            <span style="color:#94a3b8;">OFF</span>
-            <%= button_to "ONにする", operator_tenant_path(tenant), method: :patch, params: { tenant: { html_mail_enabled: true } } %>
-          <% end %>
-        </td>
-        <td>
-          <% if tenant.construction? %>
-            <% if tenant.site_photos_enabled? %>
-              <span class="badge badge-active">ON</span>
-              <%= button_to "OFFにする", operator_tenant_path(tenant), method: :patch, params: { tenant: { site_photos_enabled: false } } %>
-            <% else %>
-              <span style="color:#94a3b8;">OFF</span>
-              <%= button_to "ONにする", operator_tenant_path(tenant), method: :patch, params: { tenant: { site_photos_enabled: true } } %>
-            <% end %>
-          <% else %>―<% end %>
-        </td>
-        <td>
-          <% if tenant.construction? && tenant.site_photos_enabled? %>
-            <% if tenant.site_videos_100_enabled? %>
-              <span class="badge badge-active">ON</span>
-              <%= button_to "OFFにする", operator_tenant_path(tenant), method: :patch, params: { tenant: { site_videos_100_enabled: false } } %>
-            <% else %>
-              <span style="color:#94a3b8;">OFF（10本まで）</span>
-              <%= button_to "ONにする", operator_tenant_path(tenant), method: :patch, params: { tenant: { site_videos_100_enabled: true } } %>
-            <% end %>
-          <% else %>―<% end %>
-        </td>
-        <td>
-          <% if tenant.stripe_customer_id.present? %>
-            <%= link_to "顧客", "https://dashboard.stripe.com/customers/#{tenant.stripe_customer_id}", target: "_blank", rel: "noopener" %>
-          <% else %>―<% end %>
-        </td>
-      </tr>
+    <% @construction_tenants.each do |tenant| %>
+      <%= render "tenant_row", tenant: tenant, app: @applications_by_tenant[tenant.id], status: display_status(tenant) %>
     <% end %>
   </tbody>
 </table>
+<% else %>
+  <p style="color:#94a3b8; font-size:14px;">建築版のテナントはまだありません。</p>
+<% end %>
+
+<h3 style="font-size:15px; margin-top:28px;">一般版（<%= @general_tenants.size %>件）</h3>
+<% if @general_tenants.any? %>
+<table>
+  <thead>
+    <tr>
+      <th>会社名</th><th>担当者 / メール</th><th>プラン</th><th>契約開始</th><th>状態</th>
+      <th>メンバー</th><th>帳票</th><th>HTMLメール</th><th>現場写真</th><th>動画100本枠</th><th>Stripe</th>
+    </tr>
+  </thead>
+  <tbody>
+    <% @general_tenants.each do |tenant| %>
+      <%= render "tenant_row", tenant: tenant, app: @applications_by_tenant[tenant.id], status: display_status(tenant) %>
+    <% end %>
+  </tbody>
+</table>
+<% else %>
+  <p style="color:#94a3b8; font-size:14px;">一般版のテナントはまだありません。</p>
+<% end %>
 
 <% if @pending_applications.any? %>
   <h2 style="font-size:16px; margin-top:28px;">決済未完了の申込（見込み）</h2>
