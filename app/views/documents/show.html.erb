@@ -29,9 +29,9 @@
     <% if @document.invoice? %>
       <%= link_to "定期請求にする", new_recurring_document_path(template_document_id: @document.id), class: "btn" %>
     <% end %>
-    <div class="flex items-center gap-2">
+    <div class="flex flex-wrap items-center gap-2">
       <span class="text-sm text-gray-500 whitespace-nowrap">FAX送り状：</span>
-      <%= form_with url: fax_cover_document_path(@document), method: :get, target: "_blank", data: { turbo: false }, class: "flex items-center gap-2" do |form| %>
+      <%= form_with url: fax_cover_document_path(@document), method: :get, target: "_blank", data: { turbo: false }, class: "flex flex-wrap items-center gap-2" do |form| %>
         <%= form.select :send_template_id,
               [ [ "標準の文面", nil ] ] + Current.tenant.send_templates.where(channel: "fax").order(:id).map { |t| [ t.name, t.id ] },
               {}, class: "shadow-sm rounded-md border border-gray-400 px-2 py-1.5 text-sm" %>
@@ -39,7 +39,7 @@
       <% end %>
     </div>
     <% if @document.convertible_kinds.any? %>
-      <div class="flex items-center gap-2">
+      <div class="flex flex-wrap items-center gap-2">
         <span class="text-sm text-gray-500 whitespace-nowrap">変換：</span>
         <% @document.convertible_kinds.each do |target_kind| %>
           <%= button_to "#{Document::KIND_LABELS[target_kind]}に変換", convert_document_path(@document, target_kind: target_kind),
@@ -50,8 +50,8 @@
     </div>
   </div>
 
-  <div class="card p-6 mb-6">
-  <dl class="grid grid-cols-2 gap-x-6 gap-y-3 mb-8 text-sm">
+  <div class="card p-4 sm:p-6 mb-6">
+  <dl class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3 mb-8 text-sm">
     <div><dt class="text-gray-500">取引先</dt><dd class="mt-0.5"><%= link_to @document.client.name, @document.client, class: "text-blue-600 hover:underline" %></dd></div>
     <% if @document.purchase_order? %>
       <div><dt class="text-gray-500">区分</dt><dd class="mt-0.5"><%= @document.order_type_label || "発注（業者への発注）" %></dd></div>
@@ -63,7 +63,8 @@
     <% end %>
   </dl>
 
-  <table class="w-full text-left mb-6">
+  <div class="overflow-x-auto mb-6">
+  <table class="w-full min-w-[720px] text-left">
     <thead>
       <tr class="border-b border-gray-200 text-sm text-gray-500">
         <th class="py-2 pr-4">品名</th>
@@ -97,9 +98,10 @@
       <% end %>
     </tbody>
   </table>
+  </div>
 
   <div class="flex justify-end">
-    <table class="text-left w-80">
+    <table class="text-left w-full sm:w-80">
       <% DocumentTaxCalculator::RATES.each_key do |tax_rate| %>
         <% next unless (group = @document.tax_breakdown[tax_rate]) %>
         <tr class="border-b border-gray-100 text-sm">
@@ -181,8 +183,8 @@
         <% end %>
       </ul>
     <% end %>
-    <%= form_with model: [ @document, DocumentSource.new ], class: "flex items-center gap-3" do |f| %>
-      <%= f.file_field :file, class: "text-sm" %>
+    <%= form_with model: [ @document, DocumentSource.new ], class: "flex flex-wrap items-center gap-3" do |f| %>
+      <%= f.file_field :file, class: "text-sm min-w-0" %>
       <%= f.submit "読み込みに保存", class: "btn btn-small" %>
     <% end %>
   </div>

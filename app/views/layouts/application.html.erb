@@ -33,13 +33,13 @@
         <header class="bg-white border-b border-gray-100 shadow-[0_2px_16px_-8px_rgba(15,23,42,0.28)] relative z-10 flex items-center gap-4 px-5 py-2.5">
           <span class="font-bold text-slate-800 whitespace-nowrap">見積・請求書システム</span>
           <div class="ml-auto flex items-center gap-4 text-sm">
-            <span class="text-gray-600 whitespace-nowrap"><%= Current.tenant&.name %></span>
+            <span class="hidden sm:inline text-gray-600 whitespace-nowrap"><%= Current.tenant&.name %></span>
             <%= button_to "ログアウト", session_path, method: :delete, class: "text-gray-500 hover:text-gray-800 hover:underline whitespace-nowrap cursor-pointer" %>
           </div>
         </header>
 
         <div class="flex flex-1 items-stretch">
-          <aside class="w-52 shrink-0 bg-white border-r border-gray-100 shadow-[2px_0_16px_-10px_rgba(15,23,42,0.25)] py-2">
+          <aside class="hidden md:block w-52 shrink-0 bg-white border-r border-gray-100 shadow-[2px_0_16px_-10px_rgba(15,23,42,0.25)] py-2">
             <nav>
               <%= sidebar_link_to "ダッシュボード", root_path, active: controller_name == "dashboard" %>
 
@@ -90,7 +90,7 @@
             </nav>
           </aside>
 
-          <main class="flex-1 min-w-0 bg-[#edf0f5] px-6 py-6">
+          <main class="flex-1 min-w-0 bg-[#edf0f5] px-4 py-4 sm:px-6 sm:py-6">
             <% if notice = flash[:notice] %>
               <p class="py-2 px-3 bg-green-50 mb-5 text-green-600 font-medium rounded-lg inline-block shadow-sm" id="notice"><%= notice %></p>
             <% end %>
