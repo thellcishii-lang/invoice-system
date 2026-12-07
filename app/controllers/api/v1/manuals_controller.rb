@@ -40,6 +40,10 @@ class Api::V1::ManualsController < Api::BaseController
     - POST /api/v1/documents/:id/site_photos（現場写真の保存）
     - POST /api/v1/photo_reports（写真報告書）
 
+    ■ 印鑑画像の背景
+    - 印鑑の背景はアップロード時に自動で抜くが、ざっくりした仕上がり。写真の影が残ることがある。
+    - きれいに抜くには、画像ソフトで背景を抜いたPNGを使うよう利用者に案内すること。
+
     ■ 詳しい取扱説明
     - https://見積・請求書システム.com/ai-manual/
   TEXT

@@ -45,6 +45,7 @@ class ApiV1Test < ActionDispatch::IntegrationTest
     assert_match "AIの作法", manual
     assert_match "下書きまで", manual
     assert_match "GET /api/v1/documents", manual
+    assert_match "画像ソフトで背景を抜いたPNG", manual
   end
 
   test "manual is readable with a read-only key" do
