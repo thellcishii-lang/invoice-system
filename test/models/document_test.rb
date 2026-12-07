@@ -196,17 +196,12 @@ class DocumentTest < ActiveSupport::TestCase
     assert_equal "application/pdf", attachment[:content_type]
     assert Base64.strict_decode64(attachment[:content]).start_with?("%PDF")
     assert_match "PDFを添付しています", captured[:body]
-    assert_match %r{http://example\.com/public/documents/}, captured[:body]
+    assert_no_match %r{/public/documents/}, captured[:body]
   end
 
-  test "linked_mail_body uses https when default_url_options sets the protocol" do
-    old = Rails.configuration.action_mailer.default_url_options
-    Rails.configuration.action_mailer.default_url_options = { host: "example.com", protocol: "https" }
-    begin
-      body = documents(:estimate_one).send(:linked_mail_body, "tok123", nil)
-      assert_match %r{https://example\.com/public/documents/tok123}, body
-    ensure
-      Rails.configuration.action_mailer.default_url_options = old
-    end
+  test "linked_mail_body has no public link" do
+    body = documents(:estimate_one).send(:linked_mail_body, nil)
+    assert_match "帳票のPDFを添付しています", body
+    assert_no_match %r{/public/documents/}, body
   end
 end

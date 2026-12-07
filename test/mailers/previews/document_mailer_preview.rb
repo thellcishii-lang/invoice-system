@@ -5,8 +5,7 @@ class DocumentMailerPreview < ActionMailer::Preview
     document = Document.where(kind: "invoice").first || Document.first
     DocumentMailer.document_email(
       document: document,
-      recipient_email: document.client.email || "client@example.com",
-      token: document.public_link_token
+      recipient_email: document.client.email || "client@example.com"
     )
   end
 end

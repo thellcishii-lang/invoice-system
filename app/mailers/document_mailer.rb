@@ -1,9 +1,7 @@
 class DocumentMailer < ApplicationMailer
-  # 帳票を取引先へ送るメール。本文には公開リンク（署名付き・期限付き）を載せ、
-  # 受け取った側はログインなしで帳票の印刷画面を確認できる。
-  def document_email(document:, recipient_email:, token:, send_template: nil)
+  # 帳票を取引先へ送るメール。帳票の正規PDFを添付する（リンクは付けない）。
+  def document_email(document:, recipient_email:, send_template: nil)
     @document = document
-    @public_url = public_document_url(token)
 
     # 帳票の正規PDFを添付する（送付先の画面で印刷表示が崩れてもPDFで確認できる）
     attachments["#{document.kind_label}_#{document.number}.pdf"] = DocumentPdf.new(document).render

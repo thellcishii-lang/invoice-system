@@ -279,9 +279,9 @@ class Document < ApplicationRecord
         if tenant.html_mail_linked?
           # 連動時は帳票メールの送信をHTMLメールに任せる。
           # 即時送信・予約配信・定期作成はすべてここを通るので、予約はこのシステム側で管理できる。
-          deliver_via_html_mail!(recipient: recipient, token: token, send_template: send_template)
+          deliver_via_html_mail!(recipient: recipient, send_template: send_template)
         else
-          DocumentMailer.document_email(document: self, recipient_email: recipient, token: token, send_template: send_template).deliver_now
+          DocumentMailer.document_email(document: self, recipient_email: recipient, send_template: send_template).deliver_now
         end
         delivery.assign_attributes(status: "sent", sent_at: Time.current,
                                    recipient_email: recipient,
@@ -366,12 +366,12 @@ class Document < ApplicationRecord
     # HTMLメール連動時の帳票メール送信。件名・本文は通常の帳票メール
     # （DocumentMailer）と同内容を組み立て、送信だけを連動先に任せる。
     # 帳票の正規PDFも添付する（送付先の画面で印刷表示が崩れてもPDFで確認できる）。
-    def deliver_via_html_mail!(recipient:, token:, send_template:)
+    def deliver_via_html_mail!(recipient:, send_template:)
       pdf = DocumentPdf.new(self).render
       result = HtmlMailLinkClient.new(tenant).deliver(
         to: recipient,
         subject: linked_mail_subject(send_template),
-        body: linked_mail_body(token, send_template),
+        body: linked_mail_body(send_template),
         attachments: [ { filename: pdf_filename,
                          content: Base64.strict_encode64(pdf),
                          content_type: "application/pdf" } ]
@@ -391,17 +391,8 @@ class Document < ApplicationRecord
       "#{kind_label}（#{number}）をお送りします"
     end
 
-    def linked_mail_body(token, send_template)
-      url = Rails.application.routes.url_helpers.public_document_url(
-        token, **Rails.configuration.action_mailer.default_url_options.to_h
-      )
-      link_block = <<~TEXT.chomp
-        帳票の内容は、以下のリンクからご確認いただけます。
-        （リンクの有効期限は発行から30日間です）
-        帳票のPDFを添付しています。
-
-        #{url}
-      TEXT
+    def linked_mail_body(send_template)
+      link_block = "帳票のPDFを添付しています。"
 
       custom_body = send_template.render_body(self) if send_template.present?
       return "#{custom_body}\n\n#{link_block}" if custom_body.present?

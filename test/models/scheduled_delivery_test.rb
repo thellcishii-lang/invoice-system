@@ -63,7 +63,8 @@ class ScheduledDeliveryTest < ActiveSupport::TestCase
       assert_equal "sent", reservation.status
       assert_equal "a@example.co.jp", sent["to"]
       assert_includes sent["subject"], @document.number
-      assert_includes sent["body"], "/public/documents/"
+      assert_includes sent["body"], "帳票のPDFを添付しています"
+      assert_not_includes sent["body"], "/public/documents/"
       assert_includes sent["body"], @document.client.name
     end
   end
