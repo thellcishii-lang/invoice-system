@@ -77,7 +77,7 @@ Rails.application.routes.draw do
           post :issue
         end
         resources :sources, only: %i[ index show create ], controller: "document_sources"
-        resources :site_photos, only: %i[ index ]
+        resources :site_photos, only: %i[ index create ]
         resources :site_videos, only: %i[ index ]
       end
       resources :photo_reports, only: %i[ show create update ]

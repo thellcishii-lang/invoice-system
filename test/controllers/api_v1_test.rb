@@ -200,6 +200,40 @@ class ApiV1Test < ActionDispatch::IntegrationTest
     assert_equal 1, response.parsed_body.dig("document", "sources").size
   end
 
+  test "uploads site photos to an estimate through the api" do
+    @tenant.update!(edition: "construction", site_photos_enabled: true)
+    site = create_estimate(client: clients(:one))
+    file1 = fixture_file_upload("note.jpg", "image/jpeg")
+    file2 = fixture_file_upload("seal.png", "image/png")
+
+    post api_v1_document_site_photos_path(site),
+         params: { images: [ file1, file2 ], titles: [ "外壁", "玄関" ], comments: [ "施工前", "" ] },
+         headers: auth
+    assert_response :created
+    body = response.parsed_body
+    assert_equal 2, body["photos"].size
+    assert_equal [ "外壁", "玄関" ], body["photos"].map { |p| p["title"] }
+    assert_equal "施工前", body["photos"].first["comment"]
+    assert body["photos"].all? { |p| p["image_url"].present? }
+    assert_equal 2, site.site_photos.count
+
+    get api_v1_document_site_photos_path(site), headers: auth
+    assert_equal body["photos"].map { |p| p["id"] }, response.parsed_body["photos"].map { |p| p["id"] }
+  end
+
+  test "rejects site photo upload with a read-only key or without images" do
+    @tenant.update!(edition: "construction", site_photos_enabled: true)
+    site = create_estimate(client: clients(:one))
+    file = fixture_file_upload("note.jpg", "image/jpeg")
+
+    post api_v1_document_site_photos_path(site), params: { images: [ file ] }, headers: auth(@read_token)
+    assert_response :forbidden
+
+    post api_v1_document_site_photos_path(site), params: {}, headers: auth
+    assert_response :unprocessable_entity
+    assert_equal "unprocessable", response.parsed_body.dig("error", "code")
+  end
+
   test "creates a photo report from the site photos" do
     @tenant.update!(edition: "construction", site_photos_enabled: true)
     site = create_estimate(client: clients(:one))
