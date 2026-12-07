@@ -38,6 +38,26 @@ class ApiV1Test < ActionDispatch::IntegrationTest
     assert_equal @tenant.name, response.parsed_body.dig("tenant", "name")
   end
 
+  test "manual returns the usage guide for a connected AI" do
+    get api_v1_manual_path, headers: auth
+    assert_response :success
+    manual = response.parsed_body["manual"]
+    assert_match "AIの作法", manual
+    assert_match "下書きまで", manual
+    assert_match "GET /api/v1/documents", manual
+  end
+
+  test "manual is readable with a read-only key" do
+    get api_v1_manual_path, headers: auth(@read_token)
+    assert_response :success
+    assert_match "AIの作法", response.parsed_body["manual"]
+  end
+
+  test "manual rejects requests without a key" do
+    get api_v1_manual_path
+    assert_response :unauthorized
+  end
+
   test "read-only key cannot write" do
     post api_v1_clients_path, params: { client: { name: "新規" } }, headers: auth(@read_token), as: :json
     assert_response :forbidden

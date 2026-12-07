@@ -76,6 +76,7 @@
 <li>ベースURL: <code>https://invoice-system-fsta.onrender.com</code></li>
 <li>認証: すべてのリクエストにヘッダー <code>Authorization: Bearer &lt;APIキー&gt;</code> を付ける。APIキーは <code>ivk_</code> で始まる文字列で、利用者がシステムの「事業者マスター（設定）→ AI・API連携」から発行して渡す。</li>
 <li>接続確認: <code>GET /api/v1/ping</code> が <code>{ ok: true, tenant: {...} }</code> を返せば接続できている。</li>
+<li>使い方の自動読み込み: 連携したら、まず <code>GET /api/v1/manual</code> を呼んで使い方（このページの要点・AIの作法）を読むこと。このページを手動で読み込みに保存する必要はない。</li>
 <li>APIキーがない・渡されていない場合は、勝手に進めず、利用者に「設定画面でAPI窓口をオンにして、APIキーを発行して渡してください」と伝える。</li>
 <li>キーの権限は read（読み取り）と write（作成・送信）に分かれる。権限不足は 403 <code>insufficient_scope</code> になる。</li>
 </ul>
@@ -143,6 +144,7 @@
 <tr><td><code>POST /item_categories/bulk</code></td><td>write</td><td>分類ツリーを一括登録（body: <code>{ categories: [{ name, children: [{ name }] }] }</code>）。親・子のコード（A001-001形式）は自動採番される</td></tr>
 <tr><td><code>POST /items/bulk_update</code></td><td>write</td><td>品目の分類を一括で付け替える（body: <code>{ items: [{ code, item_category_id }] }</code>）。作れたものと失敗したものを分けて返す</td></tr>
 <tr><td><code>GET /documents?kind=&amp;status=&amp;q=</code></td><td>read</td><td>帳票の検索。kind は estimate / purchase_order / delivery / invoice / receipt、status は draft / issued</td></tr>
+<tr><td><code>GET /manual</code></td><td>read</td><td>使い方（AIの作法と要点）を返す。連携したらまずここを読むこと。手動の読み込みは不要</td></tr>
 <tr><td><code>GET /documents/:id</code></td><td>read</td><td>帳票の詳細（明細・読み込み資料・URL付き）</td></tr>
 <tr><td><code>POST /documents</code></td><td>write</td><td>下書きを作成。body: <code>{ document: { kind, client_id または client_name, title, issue_date, due_date, notes, lines: [{ item_id, name, quantity, unit, unit_price, tax_rate, text_only }] } }</code></td></tr>
 <tr><td><code>PATCH /documents/:id</code></td><td>write</td><td>下書きを変更。lines を渡すと明細は全差し替え</td></tr>

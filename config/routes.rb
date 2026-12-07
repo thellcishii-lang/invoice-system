@@ -67,6 +67,7 @@ Rails.application.routes.draw do
   namespace :api do
     namespace :v1 do
       resource :ping, only: %i[ show ]
+      resource :manual, only: %i[ show ]
       resources :clients, only: %i[ index show create ]
       resources :items, only: %i[ index create ] do
         collection { post :bulk }

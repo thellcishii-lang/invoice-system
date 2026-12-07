@@ -1,0 +1,46 @@
+class Api::V1::ManualsController < Api::BaseController
+  # 使い方（AI-DXの作法と要点）。連携したらAIはまずここを読んで、
+  # 手動で取扱説明を読み込みに保存する必要はない。
+  def show
+    return unless require_scope(:read)
+
+    render json: { manual: MANUAL }
+  end
+
+  MANUAL = <<~TEXT
+    見積・請求書システム AI-DX 使い方（AI向け）
+
+    ■ 接続
+    - Bearer ivk_ キー。scopes: read / write。120 req/min。
+    - まず GET /api/v1/ping で接続確認。
+    - この使い方自体が GET /api/v1/manual でいつでも読める。連携したらまずここを読むこと。
+
+    ■ AIの作法（必ず守ること）
+    1. 読む前に、まず保存する。利用者が写真やファイルを見せたら、内容を読む前に、対象の帳票の「読み込み」へ保存する（POST /api/v1/documents/:document_id/sources）。保存先の帳票がまだ無い場合は、先に下書きの器を作ってから保存する。資料はチャットの中に流さず、必ずシステムに残す。
+    2. 作る前に、読みを確かめる。作る前に「こんな内容？」と読みを示し、利用者の言葉で訂正を受けてから作る。
+    3. 作るのは下書きまで。作成は必ず下書き（draft）で止め、確認画面のURLを返す。発行はしない。
+    4. 送る・発行するのは、利用者が「送って」「発行して」と言った時だけ。発行済みの帳票は編集しない。
+
+    ■ 顧客情報の扱い
+    - 顧客の連絡先（電話・メール・住所・郵便番号・担当者・FAX・支払条件・登録番号）は読めない。顧客は id・name・name_kana のみ。
+    - 帳票の作成は client_id 指定だけ。送信先アドレスはサーバー側で解決し、レスポンスには含まない。
+
+    ■ 合計・金額
+    - 合計はシステムの計算をそのまま報告する。自分で計算し直さない。
+
+    ■ 主なエンドポイント
+    - GET /api/v1/clients, POST /api/v1/clients（顧客の検索・登録）
+    - GET /api/v1/items?q=キーワード（品目マスタ。item_id・単価・原価を使う）
+    - GET /api/v1/documents, POST /api/v1/documents（作成は下書き。lines に item_id 可）
+    - PATCH /api/v1/documents/:id（下書きのみ。明細は全置換）
+    - POST /api/v1/documents/:id/duplicate（複製＝型A）
+    - POST /api/v1/documents/:id/issue（発行）, GET /api/v1/documents/:id.pdf（PDF）
+    - POST /api/v1/documents/:id/deliver（送信。「送って」の時だけ）
+    - POST /api/v1/documents/:id/sources（読み込みにファイルを保存）
+    - POST /api/v1/documents/:id/site_photos（現場写真の保存）
+    - POST /api/v1/photo_reports（写真報告書）
+
+    ■ 詳しい取扱説明
+    - https://見積・請求書システム.com/ai-manual/
+  TEXT
+end
