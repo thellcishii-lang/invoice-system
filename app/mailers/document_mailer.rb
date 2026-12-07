@@ -5,6 +5,9 @@ class DocumentMailer < ApplicationMailer
     @document = document
     @public_url = public_document_url(token)
 
+    # 帳票の正規PDFを添付する（送付先の画面で印刷表示が崩れてもPDFで確認できる）
+    attachments["#{document.kind_label}_#{document.number}.pdf"] = DocumentPdf.new(document).render
+
     subject = "#{document.kind_label}（#{document.number}）をお送りします"
     if send_template.present?
       @custom_body = send_template.render_body(document)

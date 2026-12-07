@@ -83,7 +83,7 @@ class HtmlMailsControllerTest < ActionDispatch::IntegrationTest
     assert_equal "/api/send", captured[:path]
     assert_equal "Bearer hm_test_key", captured[:authorization]
     sent = JSON.parse(captured[:body])
-    assert_equal({ "to" => "dest@example.co.jp", "subject" => "連動テスト", "body" => "本文です" }, sent)
+    assert_equal({ "to" => "dest@example.co.jp", "subject" => "連動テスト", "body" => "本文です", "attachments" => [] }, sent)
   end
 
   test "linked tenant sees the api error when delivery fails" do

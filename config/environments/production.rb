@@ -60,7 +60,8 @@ Rails.application.configure do
   # config.action_mailer.raise_delivery_errors = false
 
   # Set host to be used by links generated in mailer templates.
-  config.action_mailer.default_url_options = { host: ENV.fetch("APP_HOST", "example.com") }
+  # protocol を https にしておかないと、メールに載る公開リンクが http:// になる。
+  config.action_mailer.default_url_options = { host: ENV.fetch("APP_HOST", "example.com"), protocol: "https" }
 
   # 送信メールは運用者の標準パターン（Zoho Mail SMTP、465番の暗黙SSL）。
   # 認証情報は環境変数 INFOMAIL_USER / INFOMAIL_PASS から読む。

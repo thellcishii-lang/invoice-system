@@ -365,13 +365,22 @@ class Document < ApplicationRecord
   private
     # HTMLメール連動時の帳票メール送信。件名・本文は通常の帳票メール
     # （DocumentMailer）と同内容を組み立て、送信だけを連動先に任せる。
+    # 帳票の正規PDFも添付する（送付先の画面で印刷表示が崩れてもPDFで確認できる）。
     def deliver_via_html_mail!(recipient:, token:, send_template:)
+      pdf = DocumentPdf.new(self).render
       result = HtmlMailLinkClient.new(tenant).deliver(
         to: recipient,
         subject: linked_mail_subject(send_template),
-        body: linked_mail_body(token, send_template)
+        body: linked_mail_body(token, send_template),
+        attachments: [ { filename: pdf_filename,
+                         content: Base64.strict_encode64(pdf),
+                         content_type: "application/pdf" } ]
       )
       raise(result.error.presence || "HTMLメールへの送信依頼に失敗しました") unless result.ok?
+    end
+
+    def pdf_filename
+      "#{kind_label}_#{number}.pdf"
     end
 
     def linked_mail_subject(send_template)
@@ -389,6 +398,7 @@ class Document < ApplicationRecord
       link_block = <<~TEXT.chomp
         帳票の内容は、以下のリンクからご確認いただけます。
         （リンクの有効期限は発行から30日間です）
+        帳票のPDFを添付しています。
 
         #{url}
       TEXT

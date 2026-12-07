@@ -27,11 +27,18 @@ class HtmlMailLinkClient
     Result.new(ok: false, error: "接続できませんでした：#{e.message}")
   end
 
-  # 連動先経由で送信する
-  def deliver(to:, subject:, body:)
+  # 連動先経由で送信する。attachments は [{ filename:, content: (base64文字列),
+  # content_type: }] の配列で、そのまま JSON に載せて送る。
+  def deliver(to:, subject:, body:, attachments: [])
     http_request = Net::HTTP::Post.new(uri("/api/send"))
     http_request["Content-Type"] = "application/json"
-    http_request.body = JSON.generate(to: to, subject: subject, body: body)
+    http_request.body = JSON.generate(
+      to: to, subject: subject, body: body,
+      attachments: attachments.map { |a|
+        { filename: a[:filename], content: a[:content],
+          contentType: a[:content_type] || "application/octet-stream" }
+      }
+    )
     response = request(http_request)
     parsed = parse(response)
     if response.is_a?(Net::HTTPSuccess) && parsed["ok"]

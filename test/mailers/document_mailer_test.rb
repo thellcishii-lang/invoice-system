@@ -30,6 +30,17 @@ class DocumentMailerTest < ActionMailer::TestCase
     assert_match "見積書", mail.subject
     assert_no_match "お支払期限", mail.text_part.body.decoded
   end
+
+  test "document_email attaches the proper PDF" do
+    document = documents(:invoice_one)
+    mail = DocumentMailer.document_email(document: document, recipient_email: "billing@example.co.jp", token: document.public_link_token)
+
+    assert_equal 1, mail.attachments.size
+    attachment = mail.attachments.first
+    assert_equal "#{document.kind_label}_#{document.number}.pdf", attachment.filename
+    assert_equal "application/pdf", attachment.mime_type
+    assert attachment.body.decoded.start_with?("%PDF")
+  end
 end
 
 class DocumentMailerReplyToTest < ActionMailer::TestCase

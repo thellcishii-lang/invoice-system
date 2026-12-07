@@ -161,4 +161,52 @@ class DocumentTest < ActiveSupport::TestCase
     assert_raises(ArgumentError) { documents(:invoice_one).convert_to("estimate") }
     assert_raises(ArgumentError) { documents(:invoice_one).convert_to("invoice") }
   end
+
+  # --- 連動送信（HTMLメール経由） ---
+
+  test "linked delivery sends the proper PDF as an attachment and mentions it in the body" do
+    tenant = tenants(:one)
+    tenant.update!(html_mail_link_key: "hm_test_key")
+    document = documents(:estimate_one)
+
+    captured = {}
+    fake = Object.new
+    fake.define_singleton_method(:deliver) do |to:, subject:, body:, attachments: []|
+      captured[:to] = to
+      captured[:subject] = subject
+      captured[:body] = body
+      captured[:attachments] = attachments
+      HtmlMailLinkClient::Result.new(ok: true)
+    end
+
+    # minitest 6 には mock がないため、new を一時的に差し替えて復元する
+    original_new = HtmlMailLinkClient.method(:new)
+    HtmlMailLinkClient.define_singleton_method(:new) { |*| fake }
+    begin
+      delivery = document.attempt_delivery!(channel: "email", recipient: "a@example.co.jp")
+    ensure
+      HtmlMailLinkClient.define_singleton_method(:new, original_new)
+    end
+
+    assert delivery.sent?
+    assert_equal "a@example.co.jp", captured[:to]
+    assert_equal 1, captured[:attachments].size
+    attachment = captured[:attachments].first
+    assert_equal "#{document.kind_label}_#{document.number}.pdf", attachment[:filename]
+    assert_equal "application/pdf", attachment[:content_type]
+    assert Base64.strict_decode64(attachment[:content]).start_with?("%PDF")
+    assert_match "PDFを添付しています", captured[:body]
+    assert_match %r{http://example\.com/public/documents/}, captured[:body]
+  end
+
+  test "linked_mail_body uses https when default_url_options sets the protocol" do
+    old = Rails.configuration.action_mailer.default_url_options
+    Rails.configuration.action_mailer.default_url_options = { host: "example.com", protocol: "https" }
+    begin
+      body = documents(:estimate_one).send(:linked_mail_body, "tok123", nil)
+      assert_match %r{https://example\.com/public/documents/tok123}, body
+    ensure
+      Rails.configuration.action_mailer.default_url_options = old
+    end
+  end
 end
