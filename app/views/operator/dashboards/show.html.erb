@@ -8,6 +8,14 @@
   <div class="card"><div class="label">今月の申込</div><div class="value"><%= @signups_this_month %>件</div></div>
 </div>
 
+<div style="background:#fff; border-radius:10px; padding:14px 20px; margin:16px 0; box-shadow:0 1px 2px rgba(0,0,0,.06); display:flex; align-items:center; gap:16px; flex-wrap:wrap;">
+  <div style="font-size:14px;">
+    <strong>運営者通知メール</strong>
+    <span style="color:#64748b;">申込受付・決済完了の通知先（<%= OperatorNotificationMailer::RECIPIENTS.join("、") %>）へ、動作確認用のテストメールを送れます。</span>
+  </div>
+  <%= button_to "テスト通知メールを送信", operator_test_notification_path, method: :post, class: "btn", form: { style: "margin-left:auto;" } %>
+</div>
+
 <h2 style="font-size:16px;">販売先一覧
   <%= link_to "＋ テナントを追加", new_operator_tenant_path, class: "btn", style: "float:right; text-decoration:none; font-size:13px; padding:7px 14px;" %>
 </h2>

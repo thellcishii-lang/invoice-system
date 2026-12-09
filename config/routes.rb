@@ -9,6 +9,7 @@ Rails.application.routes.draw do
     resource :session, only: %i[ new create destroy ]
     resource :password, only: %i[ edit update ]
     resources :tenants, only: %i[ new create update ]
+    resource :test_notification, only: %i[ create ]
   end
 
   # 公開申込フロー（ログイン不要）と Stripe Webhook、招待用パスワード設定

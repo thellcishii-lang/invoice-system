@@ -1,0 +1,8 @@
+【テスト】見積・請求書システム 運営者通知テスト
+
+これはテスト送信です。申し込み・決済の通知ではありません。
+製品：見積・請求書システム
+宛先：<%= OperatorNotificationMailer::RECIPIENTS.join("、") %>
+日時：<%= @sent_at.in_time_zone("Tokyo").strftime("%Y-%m-%d %H:%M:%S") %> JST
+
+このメールが届いていれば、運営者通知メールの送信経路は正常です。

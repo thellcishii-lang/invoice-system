@@ -23,6 +23,15 @@ subject: "決済完了・利用開始：#{@application.company_name}",
 template_name: "operator_notification"
 end
 
+# 運営者画面の「テスト通知メールを送信」から送る動作確認用。
+# 本物の申込通知と同じ宛先・同じ送信経路（Zoho SMTP）で送る。
+def test_notification
+@sent_at = Time.current
+mail to: RECIPIENTS,
+subject: "【テスト】見積・請求書システム 運営者通知テスト",
+template_name: "operator_test_notification"
+end
+
 # 通知の失敗で申込・決済フローを止めないための入口。
 # キュー投入に失敗したらログに残して握りつぶす。
 def self.notify_signup_received(application)

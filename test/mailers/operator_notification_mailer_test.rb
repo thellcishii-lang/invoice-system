@@ -42,6 +42,20 @@ assert_match "27,500円（税込・決済額）", body
 assert_match "JST", body
 end
 
+test "test_notification is sent to both operator addresses as a test mail" do
+mail = OperatorNotificationMailer.test_notification
+
+assert_equal RECIPIENTS, mail.to
+assert_equal "【テスト】見積・請求書システム 運営者通知テスト", mail.subject
+
+body = mail.text_part.body.decoded
+assert_match "テスト送信", body
+assert_match "見積・請求書システム", body
+assert_match "admin@agent-partners.space", body
+assert_match "everyone.s.ishii@gmail.com", body
+assert_match(/\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} JST/, body)
+end
+
 test "notify helpers enqueue the mail instead of sending immediately" do
 assert_enqueued_email_with OperatorNotificationMailer,:signup_received,
 args: [ { application_id: @application.id}] do
