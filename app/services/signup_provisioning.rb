@@ -37,6 +37,11 @@ class SignupProvisioning
       @application.update!(status: :completed, tenant: tenant)
     end
 
+    # 運営者へ決済完了・利用開始を通知する（失敗しても発行フローは止めない）。
+    # 発行済みの再送ではここに来ないので、通知が重複することはない。
+    OperatorNotificationMailer.notify_payment_completed(
+      @application, amount_total: @checkout_session.try(:amount_total)
+    )
     SignupMailer.invite(user: user, token: user.password_setup_token).deliver_now
     tenant
   end

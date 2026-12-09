@@ -54,6 +54,8 @@ class SignupsController < ApplicationController
       cancel_url: new_signup_url(edition: @application.edition)
     )
     @application.update!(stripe_checkout_session_id: checkout_session.id)
+    # 運営者へ申込受付を通知する（失敗しても申込フローは止めない）。
+    OperatorNotificationMailer.notify_signup_received(@application)
     redirect_to checkout_session.url, allow_other_host: true
   rescue StripeClient::NotConfiguredError, Stripe::StripeError
     redirect_to new_signup_path(edition: @application.edition), alert: "決済の準備に失敗しました。しばらくしてからもう一度お試しください。"

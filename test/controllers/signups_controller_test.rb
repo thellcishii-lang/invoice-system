@@ -88,6 +88,26 @@ class SignupsControllerTest < ActionDispatch::IntegrationTest
     assert_redirected_to "https://checkout.stripe.com/pay/cs_test_123"
   end
 
+  test "create enqueues an operator notification to both operator addresses" do
+    ENV["STRIPE_SECRET_KEY"] = "sk_test_dummy"
+    ENV["STRIPE_PRICE_ID"] = "price_dummy"
+
+    fake_session = Struct.new(:id, :url).new("cs_test_notify", "https://checkout.stripe.com/pay/cs_test_notify")
+    with_stubbed_checkout(fake_session) do
+      assert_enqueued_emails 1 do
+        post signups_path, params: @params
+      end
+    end
+
+    perform_enqueued_jobs
+    mail = ActionMailer::Base.deliveries.last
+    assert_equal %w[admin@agent-partners.space everyone.s.ishii@gmail.com], mail.to
+    assert_match "申し込み受付", mail.subject
+    assert_match "申込テスト株式会社", mail.text_part.body.decoded
+    assert_match "apply@example.co.jp", mail.text_part.body.decoded
+    assert_match "一般版（月払い）", mail.text_part.body.decoded
+  end
+
   test "complete renders a thank-you page" do
     get complete_signups_path
 

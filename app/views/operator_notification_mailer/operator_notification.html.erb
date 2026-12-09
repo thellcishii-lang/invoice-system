@@ -1,0 +1,16 @@
+<p>見積・請求書システム：<%= @event_label %></p>
+
+<table>
+  <tr><th align="left">製品</th><td>見積・請求書システム</td></tr>
+  <tr><th align="left">イベント</th><td><%= @event_label %></td></tr>
+  <tr><th align="left">会社名</th><td><%= @application.company_name %></td></tr>
+  <tr><th align="left">担当者名</th><td><%= @application.contact_name %></td></tr>
+  <tr><th align="left">メールアドレス</th><td><%= @application.email %></td></tr>
+  <tr><th align="left">プラン</th><td><%= @edition_label %>（<%= @application.billing_interval_label %>）</td></tr>
+  <% if @amount_total.present? %>
+    <tr><th align="left">金額</th><td><%= number_to_currency(@amount_total, unit: "円", precision: 0, format: "%n%u") %>（税込・決済額）</td></tr>
+  <% else %>
+    <tr><th align="left">金額</th><td><%= number_to_currency(@application.plan_price_tax_excluded, unit: "円", precision: 0, format: "%n%u") %>（税別）</td></tr>
+  <% end %>
+  <tr><th align="left">日時</th><td><%= @occurred_at.in_time_zone("Tokyo").strftime("%Y-%m-%d %H:%M:%S") %> JST</td></tr>
+</table>

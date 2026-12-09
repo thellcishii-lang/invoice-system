@@ -1,0 +1,14 @@
+見積・請求書システム：<%= @event_label %>
+
+製品：見積・請求書システム
+イベント：<%= @event_label %>
+会社名：<%= @application.company_name %>
+担当者名：<%= @application.contact_name %>
+メールアドレス：<%= @application.email %>
+プラン：<%= @edition_label %>（<%= @application.billing_interval_label %>）
+<% if @amount_total.present? -%>
+金額：<%= number_to_currency(@amount_total, unit: "円", precision: 0, format: "%n%u") %>（税込・決済額）
+<% else -%>
+金額：<%= number_to_currency(@application.plan_price_tax_excluded, unit: "円", precision: 0, format: "%n%u") %>（税別）
+<% end -%>
+日時：<%= @occurred_at.in_time_zone("Tokyo").strftime("%Y-%m-%d %H:%M:%S") %> JST
