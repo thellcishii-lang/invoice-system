@@ -34,9 +34,13 @@ class DocumentPdf
   PAGE_NUMBER_TOP = 22
   PAGE_NUMBER_HEIGHT = 12
 
-  def initialize(document)
+  # mask_client_contact: AI窓口（ivk_）経由のPDFでは顧客の連絡先
+  # （郵便番号・住所・電話・メール・担当者・FAX・登録番号）を伏せる。
+  # 自社（テナント）の情報はそのまま。Web・メール添付の正規PDFは伏せない。
+  def initialize(document, mask_client_contact: false)
     @document = document
     @tenant = document.tenant
+    @mask_client_contact = mask_client_contact
   end
 
   def render
@@ -193,7 +197,12 @@ class DocumentPdf
       party_title_section("下記内容で発注します。")
     else
       party_name("#{@document.client.name} 様")
-      party_address_lines(@document.client)
+      if @mask_client_contact
+        @pdf.text "（AI窓口用：顧客の連絡先は伏せています）", size: 10
+        @pdf.move_down 6
+      else
+        party_address_lines(@document.client)
+      end
       party_title_section("下記の通り#{@document.kind_label.sub(/書$/, '')}申し上げます。")
     end
   end
@@ -214,7 +223,7 @@ class DocumentPdf
 
   def party_title_section(closing)
     if @document.title.present?
-      @pdf.text "件名：#{@document.title}", size: 11
+      @pdf.text "件名：#{scrub(@document.title)}", size: 11
       @pdf.move_down 4
     end
     @pdf.text closing, size: 11
@@ -224,10 +233,14 @@ class DocumentPdf
     if @document.received_order?
       record = @document.client
       @pdf.font_size(11) { @pdf.text record.name, style: :bold }
-      @pdf.text "〒#{record.postal_code}" if record.postal_code.present?
-      @pdf.text record.address if record.address.present?
-      @pdf.text "TEL: #{record.phone}" if record.phone.present?
-      @pdf.text "登録番号：#{record.registration_number}" if record.registration_number.present?
+      if @mask_client_contact
+        @pdf.text "（AI窓口用：顧客の連絡先は伏せています）", size: 10
+      else
+        @pdf.text "〒#{record.postal_code}" if record.postal_code.present?
+        @pdf.text record.address if record.address.present?
+        @pdf.text "TEL: #{record.phone}" if record.phone.present?
+        @pdf.text "登録番号：#{record.registration_number}" if record.registration_number.present?
+      end
     else
       @pdf.font_size(11) { @pdf.text @tenant.name, style: :bold }
       @pdf.text "〒#{@tenant.postal_code}" if @tenant.postal_code.present?
@@ -290,9 +303,9 @@ class DocumentPdf
     header = [ "品名", "数量", "単位", "単価（#{@tenant.inclusive? ? '税込' : '税抜'}）", "税率", "金額" ]
     rows = @document.document_lines.map do |line|
       if line.text_only?
-        [ { content: line.name, colspan: 6 } ]
+        [ { content: scrub(line.name), colspan: 6 } ]
       else
-        [ line.name, format_quantity(line.quantity), line.unit.to_s,
+        [ scrub(line.name), format_quantity(line.quantity), line.unit.to_s,
           "#{yen(line.unit_price)}円", tax_rate_label(line.tax_rate).to_s,
           "#{yen(line.amount)}円" ]
       end
@@ -339,10 +352,10 @@ class DocumentPdf
   def items_table_rows
     rows = @document.document_lines.map do |line|
       if line.text_only?
-        cells = [ { content: line.name, colspan: 6 } ]
+        cells = [ { content: scrub(line.name), colspan: 6 } ]
         amount = 0
       else
-        cells = [ line.name, format_quantity(line.quantity), line.unit.to_s,
+        cells = [ scrub(line.name), format_quantity(line.quantity), line.unit.to_s,
                   "#{yen(line.unit_price)}円", tax_rate_label(line.tax_rate).to_s,
                   "#{yen(line.amount)}円" ]
         amount = line.amount.to_i
@@ -486,7 +499,7 @@ class DocumentPdf
       @pdf.indent(10) { @pdf.text "備考", valign: :center, size: 11, style: :bold }
     end
     @pdf.fill_color "000000"
-    body = @document.notes.to_s
+    body = scrub(@document.notes.to_s)
     height = [ 45, body.lines.count * 15 + 16 ].max
     @pdf.table([ [ body ] ], column_widths: { 0 => @pdf.bounds.width },
                cell_style: { size: 11, padding: [ 8, 10 ], border_color: "000000" }) do
@@ -501,6 +514,18 @@ class DocumentPdf
                cell_style: { size: 10, align: :center, border_color: "000000", padding: [ 2, 0 ] }) do
       row(1).height = 57
     end
+  end
+
+  # AI窓口用PDFでは、件名・備考・明細名に顧客連絡先の値がそのまま
+  # 書かれていても伏せる（登録値との完全一致置換）。
+  def scrub(text)
+    return text unless @mask_client_contact && text.present?
+
+    client = @document.client
+    values = [ client.email, client.phone, client.fax_number, client.postal_code,
+               client.address, client.contact_person, client.registration_number ]
+             .compact.map(&:to_s).select { |v| v.length >= 3 }.uniq
+    values.reduce(text.to_s) { |t, v| t.gsub(v, "●●●") }
   end
 
   def yen(amount)

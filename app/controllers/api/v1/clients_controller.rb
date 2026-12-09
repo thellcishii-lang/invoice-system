@@ -26,7 +26,9 @@ class Api::V1::ClientsController < Api::BaseController
   private
 
   def client_params
-    params.expect(client: %i[name name_kana postal_code address phone fax_number email contact_person payment_terms registration_number])
+    # AI窓口からの顧客登録は名前だけ。連絡先（メール等）は人が画面で登録する。
+    # AIが任意のアドレスを登録してそこへ送る、という抜け道を作らないため。
+    params.expect(client: %i[name name_kana])
   end
 
   # AI窓口からは顧客の連絡先を読めないようにする。返すのは見積書に載る

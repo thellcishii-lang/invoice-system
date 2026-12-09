@@ -473,6 +473,34 @@ class ApiV1Test < ActionDispatch::IntegrationTest
     assert_match(/\A%PDF-/, response.body)
   end
 
+  test "deliver rejects an arbitrary recipient address" do
+    client = @tenant.clients.create!(name: "登録済み", email: "registered@example.co.jp")
+    document = create_estimate(client: client)
+
+    assert_no_difference -> { DocumentDelivery.count } do
+      post deliver_api_v1_document_path(document), params: { email: "arbitrary@example.co.jp" }, headers: auth, as: :json
+    end
+    assert_response :unprocessable_entity
+    assert_equal "recipient_not_allowed", response.parsed_body.dig("error", "code")
+  end
+
+  test "deliver fails when client has no registered email" do
+    client = @tenant.clients.create!(name: "メール未登録")
+    document = create_estimate(client: client)
+
+    post deliver_api_v1_document_path(document), headers: auth, as: :json
+    assert_response :unprocessable_entity
+  end
+
+  test "client creation through api ignores contact info" do
+    post api_v1_clients_path, params: { client: { name: "名前だけ商事", email: "sneaky@example.co.jp", phone: "03-0000-0000" } },
+         headers: auth, as: :json
+    assert_response :created
+    client = @tenant.clients.find(response.parsed_body.dig("client", "id"))
+    assert_nil client.email
+    assert_nil client.phone
+  end
+
   test "pdf works with a read-only key" do
     document = create_estimate(client: clients(:one))
 

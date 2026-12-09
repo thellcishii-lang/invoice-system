@@ -167,4 +167,17 @@ class DocumentPdfTest < ActiveSupport::TestCase
     assert_equal [ 4_989_400, 5_973_400, 216_000 ], subtotals
     assert_equal long_document.subtotal, subtotals.sum
   end
+  test "masked pdf hides client contact info" do
+    document = build_document([ [ "作業費", 1, "式", 5000 ] ])
+    client = document.client
+    masked = pdf_page_text(DocumentPdf.new(document, mask_client_contact: true).render, 1)
+    assert_not_includes masked, client.address
+    assert_not_includes masked, client.postal_code
+    assert_includes masked, "顧客の連絡先は伏せています"
+    assert_includes masked, client.name
+
+    plain = pdf_page_text(DocumentPdf.new(document).render, 1)
+    assert_includes plain, client.address
+  end
+
 end

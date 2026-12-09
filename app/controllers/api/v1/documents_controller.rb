@@ -20,7 +20,8 @@ class Api::V1::DocumentsController < Api::BaseController
     if params[:format] == "pdf"
       # GET /api/v1/documents/:id.pdf — 印刷画面と同じレイアウトのPDFを返す。
       # 読み取り専用なので read 権限でよい。ファイル名は帳票種別_番号.pdf。
-      return send_data DocumentPdf.new(document).render,
+      # AI窓口経由のPDFは顧客連絡先を伏せた版を返す（正規PDFはWeb/メール添付）。
+      return send_data DocumentPdf.new(document, mask_client_contact: true).render,
                        filename: "#{document.kind_label}_#{document.number}.pdf",
                        type: "application/pdf", disposition: "attachment"
     end
@@ -138,9 +139,18 @@ class Api::V1::DocumentsController < Api::BaseController
     return unless require_scope(:write)
 
     document = current_tenant.documents.find(params.expect(:id))
-    recipient = params[:email].presence || document.client.email
+    # AI窓口からは任意のアドレスに送れない。宛先は顧客マスタに
+    # 登録済みのメールアドレスだけ（サーバー側で解決する）。
+    if %i[email recipient to cc bcc].any? { |k| params[k].present? }
+      return render_error("recipient_not_allowed",
+                          "AI窓口からは宛先アドレスを指定できません。送信先は顧客マスタに登録済みのアドレスだけです。",
+                          :unprocessable_entity)
+    end
+    recipient = document.client.email
     if recipient.blank?
-      return render_error("unprocessable", "送信先メールアドレスがありません。emailを指定してください。", :unprocessable_entity)
+      return render_error("unprocessable",
+                          "顧客マスタにメールアドレスが登録されていません。人に顧客マスタへ登録してもらってください。",
+                          :unprocessable_entity)
     end
 
     delivery = document.attempt_delivery!(channel: "email", recipient: recipient)
