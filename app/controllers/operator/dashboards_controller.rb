@@ -22,7 +22,18 @@ module Operator
 
         t.yearly? ? (YEARLY_PRICE / 12.0).round : MONTHLY_PRICE
       end
-      @signups_this_month = SignupApplication.where(created_at: Time.current.beginning_of_month..).count
+      # 版別の件数も販売先のみ（自社用は一覧には出すが件数には入れない）
+      @construction_count = @billable_tenants.count(&:construction?)
+      @general_count = @billable_tenants.count { |t| !t.construction? }
+      @construction_internal_count = @construction_tenants.count(&:internal?)
+      @general_internal_count = @general_tenants.count(&:internal?)
+      # 今月の申込も、自社用テナントに紐づいた申込（自社のテスト申込等）は除く。
+      # テナント未発行の見込み申込は販売先として数える。
+      @signups_this_month = SignupApplication
+        .where(created_at: Time.current.beginning_of_month..)
+        .left_joins(:tenant)
+        .where("tenants.id IS NULL OR tenants.internal = ?", false)
+        .count
     end
 
     private

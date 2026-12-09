@@ -64,6 +64,23 @@ class Operator::OperatorDashboardTest < ActionDispatch::IntegrationTest
     assert_includes response.body, "自社用"
   end
 
+  test "internal tenant is excluded from edition counts and this month's signups" do
+    internal = Tenant.create!(name: "自社工務店", billing_status: "active", edition: "construction", internal: true)
+    SignupApplication.create!(
+      company_name: "自社工務店", contact_name: "自社担当", email: "jisha@test.example",
+      status: "completed", tenant: internal, agreed_to_terms: true, edition: "construction"
+    )
+    sign_in_operator
+    get operator_root_path
+    assert_response :success
+    # 版別の件数は販売先のみ。自社用は別枠で示す
+    assert_includes response.body, "建築版（販売先0件・自社用1件）"
+    # 一般版はテスト商事＋fixture 2件（いずれも販売先扱い）
+    assert_includes response.body, "一般版（販売先3件）"
+    # 今月の申込はテスト商事（完了）＋見込み建設（見込み）の2件。自社の申込は数えない
+    assert_includes response.body, "今月の申込</div><div class=\"value\">2件</div>"
+  end
+
   test "cancelled tenant shows 解約済" do
     @tenant.update!(billing_status: "cancelled", contract_ended_at: 1.day.ago)
     sign_in_operator

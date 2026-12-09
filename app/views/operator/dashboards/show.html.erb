@@ -20,7 +20,7 @@
   <%= link_to "＋ テナントを追加", new_operator_tenant_path, class: "btn", style: "float:right; text-decoration:none; font-size:13px; padding:7px 14px;" %>
 </h2>
 
-<h3 style="font-size:15px; margin-top:20px;">建築版（<%= @construction_tenants.size %>件）</h3>
+<h3 style="font-size:15px; margin-top:20px;">建築版（販売先<%= @construction_count %>件<% if @construction_internal_count.positive? %>・自社用<%= @construction_internal_count %>件<% end %>）</h3>
 <% if @construction_tenants.any? %>
 <table>
   <thead>
@@ -39,7 +39,7 @@
   <p style="color:#94a3b8; font-size:14px;">建築版のテナントはまだありません。</p>
 <% end %>
 
-<h3 style="font-size:15px; margin-top:28px;">一般版（<%= @general_tenants.size %>件）</h3>
+<h3 style="font-size:15px; margin-top:28px;">一般版（販売先<%= @general_count %>件<% if @general_internal_count.positive? %>・自社用<%= @general_internal_count %>件<% end %>）</h3>
 <% if @general_tenants.any? %>
 <table>
   <thead>
