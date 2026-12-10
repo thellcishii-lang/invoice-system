@@ -3,9 +3,16 @@
 
   <% if issued_api_key_token.present? %>
     <div class="bg-amber-50 border border-amber-300 rounded-md px-4 py-3 my-4">
-      <p class="font-bold text-sm">APIキー「<%= issued_api_key_name %>」を発行しました。このキーは一度だけ表示されます。</p>
-      <p class="font-mono text-sm break-all mt-2"><%= issued_api_key_token %></p>
-      <p class="text-gray-500 text-sm mt-2">コピーして、お使いのAIや連携アプリに渡してください。再表示はできません。</p>
+      <p class="font-bold text-sm">APIキー「<%= issued_api_key_name %>」を発行しました。接続一式は一度だけ表示されます。</p>
+      <textarea id="connect-block" readonly rows="9" class="w-full font-mono text-sm mt-2 border border-amber-300 rounded-md p-2 bg-white">見積・請求書システムに接続してください。
+
+取扱説明（最初に必ず読んでください）: https://xn--xcke3b8fvf4865a1zhxj3amx2arvc.com/ai-manual/
+APIのアドレス: <%= request.base_url %>/api/v1
+APIキー: <%= issued_api_key_token %>
+
+まず取扱説明と GET /api/v1/manual を読んで、GET /api/v1/ping で接続を確認してください。</textarea>
+      <button type="button" class="btn btn-small mt-2" onclick="navigator.clipboard.writeText(document.getElementById('connect-block').value); this.textContent='コピーしました'">接続一式をコピー</button>
+      <p class="text-gray-500 text-sm mt-2">下の文をそのままコピーして、お使いのAIに送ってください。再表示はできません。他の人に渡さないでください。</p>
     </div>
   <% end %>
 
