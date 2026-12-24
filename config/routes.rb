@@ -64,31 +64,49 @@ Rails.application.routes.draw do
     member { post :revoke }
   end
 
-  # AI・外部アプリ向けの窓口（APIキー認証。代理店管理システムと同じ方式）
+  # AI・外部アプリ向けの窓口。builder（じぶんでサイト作成）と同じAI連携URL形:
+  # - AI連携URLそのもの（GET /connect/{token}）を開くと接続一式の本文が読める
+  # - 連携URLをAPIベースURLにして続きパス（/connect/{token}/setup-status 等）で
+  #   ヘッダー不要で叩ける（/api/v1/connect/{token}/... でも同じ）
+  # - 既存のヘッダー認証（/api/v1/... + Authorization: Bearer / X-AI-Key）もそのまま
+  get "connect/:token", to: "connect_links#show", as: :connect_link
+  get "api/v1/connect/:token", to: "connect_links#show", as: :api_v1_connect_link
+
+  api_v1_routes = lambda do
+    resource :ping, only: %i[ show ]
+    resource :setup_status, only: %i[ show ], path: "setup-status"
+    resource :manual, only: %i[ show ]
+    resources :clients, only: %i[ index show create ]
+    resources :items, only: %i[ index create ] do
+      collection { post :bulk }
+      collection { post :bulk_update }
+    end
+    resources :item_categories, only: [] do
+      collection { post :bulk }
+    end
+    resources :documents, only: %i[ index show create update ] do
+      member do
+        post :duplicate
+        post :deliver
+        post :issue
+      end
+      resources :sources, only: %i[ index show create ], controller: "document_sources"
+      resources :site_photos, only: %i[ index create ]
+      resources :site_videos, only: %i[ index ]
+    end
+    resources :photo_reports, only: %i[ show create update ]
+  end
+
   namespace :api do
     namespace :v1 do
-      resource :ping, only: %i[ show ]
-      resource :manual, only: %i[ show ]
-      resources :clients, only: %i[ index show create ]
-      resources :items, only: %i[ index create ] do
-        collection { post :bulk }
-        collection { post :bulk_update }
-      end
-      resources :item_categories, only: [] do
-        collection { post :bulk }
-      end
-      resources :documents, only: %i[ index show create update ] do
-        member do
-          post :duplicate
-          post :deliver
-          post :issue
-        end
-        resources :sources, only: %i[ index show create ], controller: "document_sources"
-        resources :site_photos, only: %i[ index create ]
-        resources :site_videos, only: %i[ index ]
-      end
-      resources :photo_reports, only: %i[ show create update ]
+      instance_exec(&api_v1_routes)
     end
+  end
+  scope "connect/:connect_token", as: :connect, module: "api/v1" do
+    instance_exec(&api_v1_routes)
+  end
+  scope "api/v1/connect/:connect_token", as: :api_v1_connect, module: "api/v1" do
+    instance_exec(&api_v1_routes)
   end
   resources :sites, only: %i[ index create ]
   resources :actual_orders, only: %i[ index show update ], param: :document_id

@@ -14,13 +14,14 @@ class ApiKeysAndSourcesWebTest < ActionDispatch::IntegrationTest
     assert_redirected_to setting_path
   end
 
-  test "issues a key and shows the plain token once" do
+  test "issues an AI connect URL and never shows the plain key" do
     @tenant.update!(api_enabled: true)
-    assert_difference "ApiKey.count", 1 do
+    assert_difference [ "ApiKey.count", "ConnectLink.count" ], 1 do
       post api_keys_path, params: { api_key: { name: "自分のAI", scopes: %w[ read write ] } }
     end
     assert_redirected_to setting_path
-    assert_match(/ivk_/, flash[:issued_api_key_token])
+    assert_match(%r{/connect/[0-9a-f]{64}\z}, flash[:issued_connect_url])
+    assert_no_match(/ivk_/, flash[:issued_connect_url])
   end
 
   test "issues a key via turbo stream and updates the key list in place" do
@@ -32,7 +33,9 @@ class ApiKeysAndSourcesWebTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_match(/text\/vnd\.turbo-stream\.html/, response.media_type)
     assert_match(/turbo-stream action="replace" target="api_keys"/, response.body)
-    assert_match(/ivk_/, response.body)
+    assert_match(%r{/connect/[0-9a-f]{64}}, response.body)
+    assert_match(/AI連携URLをコピー/, response.body)
+    assert_no_match(/ivk_[0-9a-f]{16,}/, response.body)
   end
 
   test "revokes a key" do

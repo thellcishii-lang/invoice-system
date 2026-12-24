@@ -1,18 +1,14 @@
 <div id="api_keys" class="mt-8">
-  <h3 class="font-bold text-lg mb-3">APIキー</h3>
+  <h3 class="font-bold text-lg mb-3">AI連携URL</h3>
+  <p class="text-gray-500 text-sm mb-3">AI連携URLを発行して、そのURLをあなたのAIに渡すと、AIが見積・請求書を扱えるようになります。</p>
 
-  <% if issued_api_key_token.present? %>
-    <div class="bg-amber-50 border border-amber-300 rounded-md px-4 py-3 my-4">
-      <p class="font-bold text-sm">APIキー「<%= issued_api_key_name %>」を発行しました。接続一式は一度だけ表示されます。</p>
-      <textarea id="connect-block" readonly rows="9" class="w-full font-mono text-sm mt-2 border border-amber-300 rounded-md p-2 bg-white">見積・請求書システムに接続してください。
-
-取扱説明（最初に必ず読んでください）: https://xn--xcke3b8fvf4865a1zhxj3amx2arvc.com/ai-manual/
-APIのアドレス: <%= request.base_url %>/api/v1
-APIキー: <%= issued_api_key_token %>
-
-まず取扱説明と GET /api/v1/manual を読んで、GET /api/v1/ping で接続を確認してください。</textarea>
-      <button type="button" class="btn btn-small mt-2" onclick="navigator.clipboard.writeText(document.getElementById('connect-block').value); this.textContent='コピーしました'">接続一式をコピー</button>
-      <p class="text-gray-500 text-sm mt-2">下の文をそのままコピーして、お使いのAIに送ってください。再表示はできません。他の人に渡さないでください。</p>
+  <% if issued_connect_url.present? %>
+    <div class="my-4">
+      <div class="flex items-center gap-2">
+        <input id="connect-url" type="text" readonly value="<%= issued_connect_url %>" aria-label="AI連携URL（このURLをあなたのAIに渡してください）" class="flex-1 min-w-0 font-mono text-sm border border-gray-400 rounded-md px-3 py-2 bg-white">
+        <button type="button" class="btn btn-small flex-none" onclick="navigator.clipboard.writeText(document.getElementById('connect-url').value); this.textContent='コピーしました'">AI連携URLをコピー</button>
+      </div>
+      <p class="text-gray-500 text-sm mt-2">※このURLをあなたのAIに渡してください。URL自体が鍵なので、他の人に渡さないでください。開いた先の本文は発行から24時間・最初に開いてから30分以内だけ表示されますが、AIの接続は無効化するまで使えます。</p>
     </div>
   <% end %>
 
@@ -38,7 +34,7 @@ APIキー: <%= issued_api_key_token %>
             <td class="py-2 pr-4"><%= key.last_used_at ? l(key.last_used_at, format: :short) : "—" %></td>
             <td class="py-2">
               <% if key.active? %>
-                <%= button_to "無効化する", revoke_api_key_path(key), method: :post, class: "btn btn-small", data: { turbo_confirm: "このAPIキーを無効化しますか？" } %>
+                <%= button_to "無効化する", revoke_api_key_path(key), method: :post, class: "btn btn-small", data: { turbo_confirm: "このAI連携URLを無効化しますか？無効化すると、このURLでの接続も止まります。" } %>
               <% end %>
             </td>
           </tr>
@@ -46,20 +42,20 @@ APIキー: <%= issued_api_key_token %>
       </tbody>
     </table>
   <% else %>
-    <p class="text-gray-500 text-sm my-3">まだAPIキーは発行されていません。</p>
+    <p class="text-gray-500 text-sm my-3">まだAI連携URLは発行されていません。</p>
   <% end %>
 
   <%= form_with model: ApiKey.new, url: api_keys_path, method: :post, class: "my-4" do |key_form| %>
     <div class="flex flex-wrap items-end gap-3">
       <div>
-        <%= key_form.label :name, "キーの名前", class: "text-sm" %>
+        <%= key_form.label :name, "名前", class: "text-sm" %>
         <%= key_form.text_field :name, placeholder: "例：自分のAI用", class: "block shadow-sm rounded-md border border-gray-400 px-3 py-2 mt-1" %>
       </div>
       <div class="flex items-center gap-3 pb-2 text-sm">
         <label class="flex items-center gap-1"><%= check_box_tag "api_key[scopes][]", "read", true, class: "rounded border-gray-400" %> 読み取り</label>
         <label class="flex items-center gap-1"><%= check_box_tag "api_key[scopes][]", "write", true, class: "rounded border-gray-400" %> 書き込み（作成・送信）</label>
       </div>
-      <%= key_form.submit "APIキーを発行する", class: "btn" %>
+      <%= key_form.submit "AI連携URLを発行", class: "btn" %>
     </div>
     <% unless tenant.api_enabled? %>
       <p class="text-gray-500 text-sm mt-2">発行の前に、上の「API窓口をオンにする」を有効にして保存してください。</p>

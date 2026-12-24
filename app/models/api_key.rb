@@ -2,9 +2,12 @@
 # connect to this system with a key; the key identifies exactly one tenant
 # and every API query is scoped to that tenant.
 #
-# The plain token is generated once at issuance and shown to the issuer a
-# single time. Only its SHA256 digest (and a short prefix for display in
-# lists) is stored, so a leaked database never leaks usable tokens.
+# The plain token is generated once at issuance and never shown on screen:
+# the issuer gets an AI連携URL (ConnectLink) to hand to their AI instead,
+# and the plain token only appears inside that link's body for a short
+# window (24h from issuance, 30min after first open), then it is erased.
+# Only its SHA256 digest (and a short prefix for display in lists) is
+# stored on the key itself.
 class ApiKey < ApplicationRecord
   SCOPES = %w[read write].freeze
   TOKEN_PREFIX = "ivk_".freeze
@@ -17,6 +20,7 @@ class ApiKey < ApplicationRecord
   }
 
   belongs_to :tenant
+  has_many :connect_links, dependent: :destroy
 
   validates :name, presence: true
   validates :token_digest, presence: true, uniqueness: true

@@ -73,12 +73,14 @@
 
 <h2>1. 接続方法</h2>
 <ul>
-<li>ベースURL: <code>https://invoice-system-fsta.onrender.com</code></li>
-<li>認証: すべてのリクエストにヘッダー <code>Authorization: Bearer &lt;APIキー&gt;</code> を付ける。APIキーは <code>ivk_</code> で始まる文字列で、利用者がシステムの「事業者マスター（設定）→ AI・API連携」から発行して渡す。</li>
-<li>接続確認: <code>GET /api/v1/ping</code> が <code>{ ok: true, tenant: {...} }</code> を返せば接続できている。</li>
-<li>使い方の自動読み込み: 連携したら、まず <code>GET /api/v1/manual</code> を呼んで使い方（このページの要点・AIの作法）を読むこと。このページを手動で読み込みに保存する必要はない。</li>
-<li>APIキーがない・渡されていない場合は、勝手に進めず、利用者に「設定画面でAPI窓口をオンにして、APIキーを発行して渡してください」と伝える。</li>
-<li>キーの権限は read（読み取り）と write（作成・送信）に分かれる。権限不足は 403 <code>insufficient_scope</code> になる。</li>
+<li>利用者から渡されるのはAI連携URL（<code>https://invoice-system-fsta.onrender.com/connect/{token}</code>）1つ。利用者がシステムの設定画面「AI-DXシステム」で「AI連携URLを発行」して渡す。</li>
+<li>そのAI連携URL自体がAPIベースURL。続きにパスを付けて叩く（例: <code>GET {連携URL}/setup-status</code>、<code>GET {連携URL}/documents</code>）。認証ヘッダーは不要（URL自体が鍵）。</li>
+<li>連携URLを開いた本文の冒頭に、接続確認と現状（テナント・書類数など）と接続一式が書いてある。本文は発行から24時間・最初に開いてから30分以内だけ表示されるが、続きパスでの接続はキーが無効化されるまで使える。</li>
+<li>ヘッダーを付けられる環境では、代わりにベースURL <code>https://invoice-system-fsta.onrender.com/api/v1</code> の続きにパスを付け、認証ヘッダー <code>Authorization: Bearer （APIキー）</code>（<code>X-AI-Key: （APIキー）</code> でも可）を付けても同じ。APIキーは連携URLの本文に書いてある <code>ivk_</code> で始まる文字列。</li>
+<li>接続確認: <code>GET {連携URL}/setup-status</code>（ヘッダー認証なら <code>GET /api/v1/setup-status</code>）が <code>{ ok: true, connected: true, tenant: {...} }</code> を返せば接続できている。<code>GET {連携URL}/ping</code> でも確認できる。</li>
+<li>使い方の自動読み込み: 連携したら、まず <code>GET {連携URL}/manual</code>（ヘッダー認証なら <code>GET /api/v1/manual</code>）を呼んで使い方（このページの要点・AIの作法）を読むこと。このページを手動で読み込みに保存する必要はない。以下のエンドポイント表記は <code>/api/v1</code> 形で書くが、連携URLの続きに同じパスを付けても同じ。</li>
+<li>AI連携URLが渡されていない場合は、勝手に進めず、利用者に「設定画面でAPI窓口をオンにして、AI連携URLを発行して渡してください」と伝える。</li>
+<li>権限は read（読み取り）と write（作成・送信）に分かれる。権限不足は 403 <code>insufficient_scope</code> になる。</li>
 </ul>
 
 <h2>2. AIの作法（必ず守ること）</h2>
@@ -212,9 +214,9 @@
 <h2>7. トラブルシューティング</h2>
 <table>
 <tr><th>応答</th><th>意味と対処</th></tr>
-<tr><td>401 <code>unauthorized</code></td><td>APIキーが違う・無効化されている。利用者にキーの再発行を頼む</td></tr>
+<tr><td>401 <code>unauthorized</code></td><td>AI連携URL／APIキーが違う・無効化されている。利用者にAI連携URLの再発行を頼む</td></tr>
 <tr><td>403 <code>api_disabled</code></td><td>テナントのAPI窓口がオフ。設定画面でオンにしてもらう</td></tr>
-<tr><td>403 <code>insufficient_scope</code></td><td>キーに write 権限がない。読み取り専用キーでは作成・送信はできない</td></tr>
+<tr><td>403 <code>insufficient_scope</code></td><td>write 権限がない。読み取り専用の連携では作成・送信はできない</td></tr>
 <tr><td>422 <code>unprocessable</code></td><td>入力の不備。message の内容を利用者に伝えて直す（例：明細が1行もない、発行済みを変更しようとした）</td></tr>
 <tr><td>422 <code>delivery_failed</code></td><td>送信に失敗。宛先のメールアドレスを確認する。取引先にメールアドレスが無い場合は <code>email</code> を指定して再送できる</td></tr>
 <tr><td>429 <code>rate_limited</code></td><td>リクエストが多すぎる。少し待ってから再試行する</td></tr>
@@ -224,7 +226,7 @@
 <ul>
 <li>日本語で、簡潔に答える。作業の節目では「保存しました」「確認してください」「下書きを作りました（確認画面はこちら）」のように、状態と次の行動が分かるように伝える。</li>
 <li>確認（作法2）を飛ばさない。急いでいる様子でも、作成前の確認だけは必ず挟む。</li>
-<li>APIキーをチャットの外に漏らさない。再掲を求められても全文は表示しない。</li>
+<li>AI連携URLとAPIキーをチャットの外に漏らさない。再掲を求められても全文は表示しない。</li>
 <li>分からないことは推測で操作せず、検索して候補を提示するか、利用者に聞く。</li>
 </ul>
 

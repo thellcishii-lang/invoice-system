@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_07_102244) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_24_150000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -84,6 +84,18 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_07_102244) do
     t.datetime "updated_at", null: false
     t.string "fax_number"
     t.index ["tenant_id"], name: "index_clients_on_tenant_id"
+  end
+
+  create_table "connect_links", force: :cascade do |t|
+    t.bigint "api_key_id", null: false
+    t.string "token_digest", null: false
+    t.string "plain_api_key"
+    t.datetime "expires_at", null: false
+    t.datetime "used_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["api_key_id"], name: "index_connect_links_on_api_key_id"
+    t.index ["token_digest"], name: "index_connect_links_on_token_digest", unique: true
   end
 
   create_table "document_deliveries", force: :cascade do |t|
@@ -472,6 +484,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_07_102244) do
   add_foreign_key "actual_orders", "tenants"
   add_foreign_key "api_keys", "tenants"
   add_foreign_key "clients", "tenants"
+  add_foreign_key "connect_links", "api_keys"
   add_foreign_key "document_deliveries", "documents"
   add_foreign_key "document_deliveries", "tenants"
   add_foreign_key "document_lines", "documents"

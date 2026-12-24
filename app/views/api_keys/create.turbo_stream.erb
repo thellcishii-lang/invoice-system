@@ -2,6 +2,6 @@
       locals: {
         api_keys: Current.tenant.api_keys.order(:id),
         tenant: Current.tenant,
-        issued_api_key_token: @issued_api_key_token,
+        issued_connect_url: @issued_connect_url,
         issued_api_key_name: @issued_api_key_name
       } %>

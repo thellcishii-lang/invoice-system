@@ -11,9 +11,12 @@ class Api::V1::ManualsController < Api::BaseController
     見積・請求書システム AI-DX 使い方（AI向け）
 
     ■ 接続
-    - Bearer ivk_ キー。scopes: read / write。120 req/min。
-    - まず GET /api/v1/ping で接続確認。
-    - この使い方自体が GET /api/v1/manual でいつでも読める。連携したらまずここを読むこと。
+    - 利用者から渡されるのはAI連携URL（/connect/{token}）1つ。そのURL自体がAPIベースURLで、続きにパスを付けて叩く（例: GET {連携URL}/setup-status、GET {連携URL}/documents）。認証ヘッダーは不要。
+    - 連携URLを開いた本文の冒頭に接続確認と現状（テナント・書類数など）が書いてある。本文は発行24時間・最初に開いて30分以内だけ表示されるが、続きパスでの接続はキーが無効化されるまで使える。
+    - ヘッダーを付けられる環境では、代わりに /api/v1 の続きにパスを付け、認証ヘッダー「Authorization: Bearer （APIキー）」を付けても同じ（「X-AI-Key: （APIキー）」でも可）。scopes: read / write。120 req/min。
+    - まず GET {連携URL}/setup-status（ヘッダー認証なら GET /api/v1/setup-status）で接続確認。GET {連携URL}/ping でも確認できる。
+    - この使い方自体が GET {連携URL}/manual（ヘッダー認証なら GET /api/v1/manual）でいつでも読める。連携したらまずここを読むこと。
+    - 連携URLが渡されていない場合は、勝手に進めず、利用者に「設定画面でAPI窓口をオンにして、AI連携URLを発行して渡してください」と伝えること。
 
     ■ AIの作法（必ず守ること）
     1. 読む前に、まず保存する。利用者が写真やファイルを見せたら、内容を読む前に、対象の帳票の「読み込み」へ保存する（POST /api/v1/documents/:document_id/sources）。保存先の帳票がまだ無い場合は、先に下書きの器を作ってから保存する。資料はチャットの中に流さず、必ずシステムに残す。
@@ -28,7 +31,7 @@ class Api::V1::ManualsController < Api::BaseController
     ■ 合計・金額
     - 合計はシステムの計算をそのまま報告する。自分で計算し直さない。
 
-    ■ 主なエンドポイント
+    ■ 主なエンドポイント（パスは連携URLの続き、または /api/v1 の続き。以下は /api/v1 形で書く）
     - GET /api/v1/clients, POST /api/v1/clients（顧客の検索・登録）
     - GET /api/v1/items?q=キーワード（品目マスタ。item_id・単価・原価を使う）
     - GET /api/v1/documents, POST /api/v1/documents（作成は下書き。lines に item_id 可）

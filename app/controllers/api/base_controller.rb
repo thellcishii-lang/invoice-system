@@ -1,11 +1,18 @@
 # Base controller for the inbound API window (/api/v1) — the window external
 # apps and AIs connect to (代理店管理システムと同じ方式).
 #
-# Authentication is by API key (`Authorization: Bearer <token>`), not by the
-# member session: the key identifies one tenant and every query in the API
-# controllers is scoped to that tenant, so data can never leak across
-# tenants. Keys carry scopes: GET endpoints need "read", POST endpoints need
-# "write". While a tenant's api_enabled switch is off, its keys get a 403.
+# Authentication is by API key, not by the member session: the key
+# identifies one tenant and every query in the API controllers is scoped
+# to that tenant, so data can never leak across tenants. Keys carry
+# scopes: GET endpoints need "read", POST endpoints need "write". While a
+# tenant's api_enabled switch is off, its keys get a 403.
+#
+# Two ways in, same key underneath (builderと同じ形):
+# - Header: `Authorization: Bearer <token>` (or `X-AI-Key: <token>`) on /api/v1/...
+# - AI連携URL as the API base URL: /connect/{token}/... with no header
+#   (the URL itself is the key), for AIs that cannot set headers.
+#   The link body expires (24h / 30min after first open) but this
+#   continuation-path access lasts until the key is revoked.
 class Api::BaseController < ActionController::API
   include ActionController::HttpAuthentication::Token::ControllerMethods
 
@@ -34,9 +41,26 @@ class Api::BaseController < ActionController::API
 
   def authenticate_api_key
     @current_api_key = authenticate_with_http_token { |token| ApiKey.authenticate(token) }
-    return render_error("unauthorized", "APIキーが無効です。", :unauthorized) unless @current_api_key
+    @current_api_key ||= ApiKey.authenticate(request.headers["X-AI-Key"].to_s.strip.presence)
+    @current_api_key ||= authenticate_connect_link
+    unless @current_api_key
+      return render_error("unauthorized",
+                          "APIキーが無効です。認証ヘッダー（Authorization: Bearer ivk_…／X-AI-Key: ivk_…）を付けるか、AI連携URLの続きにパスを付けて叩いてください（例: /connect/{token}/setup-status）。",
+                          :unauthorized)
+    end
 
     @current_api_key.touch_last_used!
+  end
+
+  # AI連携URLの続きパス（/connect/{token}/setup-status 等）。トークンは
+  # ハッシュで connect_links を引き、紐づくキーが無効化されていないか確認する。
+  # 本文の表示期限（24時間・最初に開いて30分）を過ぎても、キー無効化までは使える。
+  def authenticate_connect_link
+    link = ConnectLink.find_by_token(params[:connect_token])
+    return nil unless link
+
+    link.expire_plain_if_needed!
+    link.api_key if link.api_key.active?
   end
 
   def require_api_enabled
