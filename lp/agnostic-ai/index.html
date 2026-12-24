@@ -20,7 +20,7 @@
 <meta property="og:type" content="article">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&family=Orbitron:wght@800;900&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light;--navy:#0f2740;--accent:#1f8fd1;--accent-strong:#0f76b8;--accent-soft:#e6f3fb;--bg:#f5f7fa;--surface:#fff;--ink:#182635;--ink-2:#3d5064;--muted:#6b7d8f;--line:#d9e2ea;--green:#1d8a5f;--green-soft:#e7f4ee;--amber-soft:#fdf1de;--shadow:0 10px 30px rgba(15,39,64,.08)}
 @media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0a141f;--surface:#101f30;--ink:#e8eff5;--ink-2:#b9c9d8;--muted:#8ba0b4;--line:#26394e;--accent-soft:#12314a;--green-soft:#123327;--amber-soft:#33270f;--shadow:0 10px 30px rgba(0,0,0,.35)}}
@@ -37,6 +37,9 @@ header.site nav a{color:#dbe4f0;text-decoration:none}
 .eyebrow{letter-spacing:.14em;font-size:.8rem;font-weight:700;color:var(--accent-strong)}
 h1{font-size:clamp(2rem,6vw,3.2rem);line-height:1.25;margin:.2em 0 .4em;font-weight:900}
 h1 .ai{color:var(--accent)}
+h1 .agnostic-logo{font-family:'Orbitron','Noto Sans JP',sans-serif;font-weight:900;letter-spacing:.04em}
+h1 .agnostic-logo .silver{background:linear-gradient(180deg,#d7dee0 0%,#aebbc0 30%,#8b9aa1 52%,#c3ced2 74%,#9fb0b7 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 1px 1px rgba(20,50,55,.22))}
+h1 .agnostic-logo .ai{color:#ff7a1a}
 .lead{font-size:1.05rem;color:var(--ink-2);max-width:46em}
 section{padding:36px 0 8px}
 h2{font-size:1.55rem;font-weight:900;margin:0 0 .5em}
@@ -85,7 +88,7 @@ footer a{color:var(--muted)}
 <div class="hero"><div class="wrap">
 <div class="crumbs"><a href="/">トップページ</a> ／ AGNOSTIC AIとは</div>
 <p class="eyebrow">AI-DXシステム</p>
-<h1>AGNOSTIC <span class="ai">AI</span>とは</h1>
+<h1><span class="agnostic-logo"><span class="silver">AGNOSTIC</span> <span class="ai">AI</span></span>とは</h1>
 <p class="lead">このシステム自体はAIを呼びません。設定画面でAI連携URLを発行して、お使いの対応AIへ渡します。対応AIが窓口（API）へ接続して、見積書・請求書の下書き作りを進めます。</p>
 <p class="lead">「agnostic（アグノスティック）」は、もとは「決めつけない」という意味の言葉で、システム開発では「依存しない」という意味でよく使われます。DX-taroでは、システムはシステム、AIはAIとして切り離しました。AIが進化したら、その分システムも即座に進化できる体制です。特定のAIに縛られないので、普段使っているAIをそのまま仕事に使えます。</p>
 <div class="flow">
