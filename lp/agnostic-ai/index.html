@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<script async src="https://www.googletagmanager.com/gtm.js?id=GTM-M64FMGJW"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" type="image/webp" href="/favicon.webp">
+<title>AGNOSTIC AIとは｜見積・請求書システム</title>
+<meta name="description" content="見積・請求書システム自体はAIを呼びません。設定でAI連携URLを発行し、お使いの対応AI（Muse・Dola・Grok）へ渡すと、そのAIが窓口に接続して帳票の下書き作りを進めます。">
+<link rel="canonical" href="https://xn--xcke3b8fvf4865a1zhxj3amx2arvc.com/agnostic-ai/">
+<meta property="og:title" content="AGNOSTIC AIとは｜見積・請求書システム">
+<meta property="og:description" content="システムはシステム、AIはAI。お使いの対応AIを窓口につないで、見積書・請求書の下書き作りを頼めます。">
+<meta property="og:url" content="https://xn--xcke3b8fvf4865a1zhxj3amx2arvc.com/agnostic-ai/">
+<meta property="og:type" content="article">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--navy:#0f2740;--accent:#1f8fd1;--accent-strong:#0f76b8;--accent-soft:#e6f3fb;--bg:#f5f7fa;--surface:#fff;--ink:#182635;--ink-2:#3d5064;--muted:#6b7d8f;--line:#d9e2ea;--green:#1d8a5f;--green-soft:#e7f4ee;--amber-soft:#fdf1de;--shadow:0 10px 30px rgba(15,39,64,.08)}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0a141f;--surface:#101f30;--ink:#e8eff5;--ink-2:#b9c9d8;--muted:#8ba0b4;--line:#26394e;--accent-soft:#12314a;--green-soft:#123327;--amber-soft:#33270f;--shadow:0 10px 30px rgba(0,0,0,.35)}}
+*{box-sizing:border-box}body{margin:0;font-family:"Noto Sans JP","Hiragino Kaku Gothic ProN","Hiragino Sans",Meiryo,sans-serif;background:var(--bg);color:var(--ink);line-height:1.85;-webkit-font-smoothing:antialiased}
+a{color:var(--accent-strong)}@media (prefers-color-scheme:dark){a{color:#6db9e8}}
+.wrap{max-width:960px;margin:0 auto;padding:0 20px}
+header.site{background:var(--navy);color:#fff;padding:16px 0}
+header.site .wrap{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+header.site .logo{color:#fff;text-decoration:none;font-weight:900;font-size:1.05rem}
+header.site nav{margin-left:auto;display:flex;gap:18px;flex-wrap:wrap;font-size:.92rem}
+header.site nav a{color:#dbe4f0;text-decoration:none}
+.hero{padding:56px 0 8px}
+.crumbs{font-size:.85rem;color:var(--muted);margin-bottom:18px}
+.eyebrow{letter-spacing:.14em;font-size:.8rem;font-weight:700;color:var(--accent-strong)}
+h1{font-size:clamp(2rem,6vw,3.2rem);line-height:1.25;margin:.2em 0 .4em;font-weight:900}
+h1 .ai{color:var(--accent)}
+.lead{font-size:1.05rem;color:var(--ink-2);max-width:46em}
+section{padding:36px 0 8px}
+h2{font-size:1.55rem;font-weight:900;margin:0 0 .5em}
+.sec-sub{color:var(--ink-2);max-width:46em}
+.flow{display:flex;gap:14px;align-items:stretch;flex-wrap:wrap;margin:26px 0 6px}
+.flow .box{background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);padding:20px 22px;flex:1 1 280px}
+.flow .arrow{align-self:center;font-size:1.8rem;font-weight:900;color:var(--accent)}
+.pill{display:inline-block;background:var(--accent);color:#fff;font-weight:900;border-radius:999px;padding:7px 18px;margin:4px 6px 4px 0}
+.pill.ghost{background:transparent;color:var(--accent-strong);border:1.5px solid var(--accent)}
+.table-wrap{overflow-x:auto;background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);margin-top:20px}
+table{border-collapse:collapse;width:100%;min-width:640px}
+th,td{padding:14px 16px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line);font-size:.95rem}
+th{background:var(--accent-soft);font-weight:900}
+tr:last-child td{border-bottom:none}
+.mark{font-weight:900;white-space:nowrap}
+.mark.ok{color:var(--green)}
+.mark.ng{color:var(--muted)}
+.note{font-size:.88rem;color:var(--muted);margin-top:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin-top:20px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);padding:22px}
+.card h3{margin:0 0 .4em;font-size:1.05rem;font-weight:900}
+.card p{margin:0;color:var(--ink-2);font-size:.95rem}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin-top:20px}
+.step{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:22px}
+.step .no{display:inline-flex;width:34px;height:34px;border-radius:50%;background:var(--navy);color:#fff;align-items:center;justify-content:center;font-weight:900;margin-bottom:10px}
+.step b{display:block;margin-bottom:6px}
+.step p{margin:0;color:var(--ink-2);font-size:.95rem}
+.warn{background:var(--amber-soft);border:1px solid #f0c98a;border-radius:12px;padding:16px 20px;margin:22px 0;font-size:.95rem}
+.say{margin-top:22px}
+.bub{display:inline-block;background:var(--accent-soft);border-radius:999px;padding:8px 18px;margin:0 8px 10px 0;font-weight:700;font-size:.95rem}
+.cta{background:var(--navy);color:#fff;border-radius:20px;padding:36px 30px;margin:44px 0 56px;text-align:center}
+.cta h2{color:#fff}
+.cta p{color:#dbe4f0;max-width:38em;margin:0 auto 20px}
+.btn{display:inline-block;background:#ff7a1a;color:#fff;font-weight:900;text-decoration:none;border-radius:999px;padding:13px 30px}
+footer{border-top:1px solid var(--line);padding:28px 0 40px;color:var(--muted);font-size:.9rem}
+footer nav{display:flex;gap:8px 18px;flex-wrap:wrap;margin-top:10px}
+footer a{color:var(--muted)}
+</style>
+</head>
+<body>
+<header class="site"><div class="wrap">
+<a class="logo" href="/">見積・請求書システム</a>
+<nav><a href="/">トップページ</a><a href="/construction/">建築版</a><a href="/guide/">ご利用ガイド</a><a href="/ai-manual/">AI連携の使い方</a></nav>
+</div></header>
+
+<div class="hero"><div class="wrap">
+<div class="crumbs"><a href="/">トップページ</a> ／ AGNOSTIC AIとは</div>
+<p class="eyebrow">AI-DXシステム</p>
+<h1>AGNOSTIC <span class="ai">AI</span>とは</h1>
+<p class="lead">このシステム自体はAIを呼びません。設定画面でAI連携URLを発行して、お使いの対応AIへ渡します。対応AIが窓口（API）へ接続して、見積書・請求書の下書き作りを進めます。</p>
+<p class="lead">「agnostic（アグノスティック）」は、もとは「決めつけない」という意味の言葉で、システム開発では「依存しない」という意味でよく使われます。DX-taroでは、システムはシステム、AIはAIとして切り離しました。AIが進化したら、その分システムも即座に進化できる体制です。特定のAIに縛られないので、普段使っているAIをそのまま仕事に使えます。</p>
+<div class="flow">
+<div class="box"><b>見積・請求書システム（AI窓口）</b><p style="color:var(--ink-2);margin:.4em 0 .8em">設定画面「AI-DXシステム」で発行します。</p><span class="pill">AI連携URLを発行</span><span class="pill ghost">AI連携URLをコピー</span></div>
+<div class="arrow">→</div>
+<div class="box"><b>あなた</b>「AI連携URLをそのまま貼る」<br><b>AI</b>「接続できています。書類の現状を確認しました。何を作りますか？」</div>
+</div>
+</div></div>
+
+<section><div class="wrap">
+<h2>使えるAI</h2>
+<p class="sec-sub">窓口に繋いで帳票作りを任せられるAIと、相談や文章作りに併用できるAIをまとめました。接続が「○」のAIは、AI連携URLを渡して帳票の下書き作りを進められます。「×」のAIは窓口には繋がりません。</p>
+<div class="table-wrap"><table>
+<tr><th>AI</th><th>窓口への接続</th><th>料金の目安</th><th>このシステムでの使い所</th></tr>
+<tr><td><b>Muse</b></td><td><span class="mark ok">○ 繋がります</span></td><td>無料あり<br>Power $20/月〜</td><td>帳票作りを任せられます。手書きノートの写真の読み取りから下書きまで、同じAIで進められます。<br><br>１週間１億トークンが無料枠で使えるため、帳票作りのほとんどの作業を無料枠で賄えます。<p class="note">パーソナルAIエージェント「Muse」をチェックしてみよう。参加後48時間以内に[設定]で私のコードを利用すると、私たち両方が10億のMuseトークンを獲得できます。<br>コード: QHUJKD<br><a href="https://muse.ai/join" target="_blank" rel="noopener">https://muse.ai/join</a></p></td></tr>
+<tr><td><b>Dola</b></td><td><span class="mark ok">○ 繋がります</span></td><td>無料あり<br>Plus ¥3,000/月〜</td><td>帳票作りを任せられます。AI連携URLを渡すだけで接続できます。会話の無料枠が大きめで、2番手として使いやすいAIです。</td></tr>
+<tr><td><b>Grok</b></td><td><span class="mark ok">○ 繋がります</span></td><td>無料あり<br>Plus ¥1,280/月〜</td><td>帳票作りを任せられます。WebやXの検索も使えます。</td></tr>
+<tr><td>Gemini</td><td><span class="mark ng">× 繋がりません</span></td><td>無料あり<br>AI Plus $4.99/月〜</td><td>窓口には繋がらないので、文章作りや相談に併用する形です。AI提供元が、他のAPIとの接続を許可していないため、接続できません。</td></tr>
+<tr><td>ChatGPT</td><td><span class="mark ng">× 繋がりません</span></td><td>無料あり<br>Go $8/月、Plus $20/月</td><td>窓口には繋がらないので、文章作りや相談に併用する形です。AI提供元が、他のAPIとの接続を許可していないため、接続できません。</td></tr>
+<tr><td>Claude</td><td><span class="mark ng">× 繋がりません</span></td><td>無料あり<br>Pro $20/月</td><td>窓口には繋がらないので、文章作りや相談に併用する形です。AI提供元が、他のAPIとの接続を許可していないため、接続できません。</td></tr>
+</table></div>
+<p class="note">料金・無料枠は2026年12月時点の目安です。各AIの料金や仕様は変わることがあるので、申し込み前に公式ページで確認してください。AIが読んだ情報は、そのAIの会社へ渡ります。入力する情報の扱いは、各AIの規約も確認してください。</p>
+</div></section>
+
+<section><div class="wrap">
+<h2>帳票作りで、できること</h2>
+<div class="grid">
+<div class="card"><h3>写真や文章から下書き</h3><p>手書きノートの写真や文章をAIに見せると、品名・数量・単価を読み取り、「こんな内容でいい？」と確認してから見積書・請求書の下書きを作ります。資料は帳票の「読み込み」に保存され、後から追えます。</p></div>
+<div class="card"><h3>前の帳票から、ほぼ同じで</h3><p>「あの人の請求書とほぼ同じで、この人で作って」のように、過去の帳票を複製して直す頼み方もできます。確認画面のURLがその場で返るので、本物の帳票でチェックできます。</p></div>
+<div class="card"><h3>発行と送信は、言ったときだけ</h3><p>AIが作るのは下書きまでです。発行は「発行して」、送信は「送って」と、はっきり言ったときだけ進みます。発行済みの帳票はAIでも変更できません。</p></div>
+<div class="card"><h3>連絡先はAIから読めません</h3><p>お客様の電話・メール・住所などの連絡先は、窓口からは返りません。取引先は名前だけで扱い、送信先は登録済みのアドレスをシステム側で解決します。</p></div>
+<div class="card"><h3>説明書はAI側が読み込む</h3><p>使い方の説明書はAIが読み込むので、「どうやって送るの？」と聞けば、その場で答えてくれます。マニュアルを探す必要がありません。</p></div>
+<div class="card"><h3>AIの料金</h3><p>AIの利用料は、お使いのAIサービスの料金がそのままかかります。このシステムがAI利用料を請求することはありません。その分、月額自体を抑えてあります。</p></div>
+</div>
+<div class="warn"><strong>AI連携の注意：</strong>金額や宛先の最終確認は、必ず人が確認画面で行ってください。見積と請求は、なんでもありでは済まない仕事だからです。AI連携URLは他の人に渡さないでください。不要になったら設定画面で無効にできます。</div>
+</div></section>
+
+<section><div class="wrap">
+<h2>使い方</h2>
+<div class="steps">
+<div class="step"><span class="no">1</span><b>AI連携URLを発行する</b><p>設定画面「AI-DXシステム」で「AI連携URLを発行」ボタンを押します。渡すのはURL1つだけです。</p></div>
+<div class="step"><span class="no">2</span><b>AI連携URLをAIに渡す</b><p>お使いの対応AI（Muse・Dola・Grok）に、AI連携URLをそのまま貼ります。</p></div>
+<div class="step"><span class="no">3</span><b>AIが接続を確認してから話す</b><p>AIは接続と現状を確認して報告します。その後、作りたい帳票を話してください。発行と送信は、明示したときだけです。</p></div>
+</div>
+<div class="say">
+<span class="bub">「このノートの写真で見積作りたいな」</span>
+<span class="bub">「あの請求書とほぼ同じで、この人で作って」</span>
+<span class="bub">「確認した。発行して」</span>
+</div>
+<p class="note">詳しい使い方は <a href="/ai-manual/">AI連携の詳しい使い方</a> と <a href="/guide/">ご利用ガイド</a> をご覧ください。同じ仕組みは <a href="https://dx-taro.com/builder/features/agnostic-ai/">DX-taro じぶんでサイト作成のAGNOSTIC AI</a> でも使われています。</p>
+</div></section>
+
+<div class="wrap"><div class="cta">
+<h2>画面の操作を覚える時代から、頼む時代へ。</h2>
+<p>見積書から請求書、入金確認まで。月額 税抜2,500円、初期費用0円、最低利用期間なし。</p>
+<a class="btn" href="/">見積・請求書システムを見る</a>
+</div></div>
+
+<footer><div class="wrap">
+<div>見積・請求書システム<br>運営：Everyone's合同会社</div>
+<nav><a href="/">トップページ</a><a href="/construction/">建築版</a><a href="/guide/">ご利用ガイド</a><a href="/ai-manual/">AI連携の使い方</a><a href="/terms/">利用規約</a><a href="/privacy/">プライバシーポリシー</a><a href="/tokushoho/">特定商取引法に基づく表記</a></nav>
+</div></footer>
+</body>
+</html>
