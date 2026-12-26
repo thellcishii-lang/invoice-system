@@ -54,7 +54,7 @@ class AnnualReportPdfTest < ActiveSupport::TestCase
         received: month_invoices.sum(&:received_amount),
         unpaid: month_invoices.sum { |document| [ document.balance, 0 ].max },
         cost: month_invoices.sum(&:cost_total),
-        gross_profit: month_invoices.sum(&:gross_profit),
+        gross_profit: month_invoices.sum(&:gross_profit)
       }
     end
   end
@@ -78,13 +78,13 @@ class AnnualReportPdfTest < ActiveSupport::TestCase
     first = create_invoice(
       issue_date: Date.new(2026, 4, 10), number: "TEST-ANN-001",
       lines: [
-        { name: "定期保守作業", quantity: 1, unit: "式", unit_price: 10000, cost_unit_price: 4000, tax_rate: "standard" },
+        { name: "定期保守作業", quantity: 1, unit: "式", unit_price: 10000, cost_unit_price: 4000, tax_rate: "standard" }
       ]
     )
     second = create_invoice(
       issue_date: Date.new(2027, 3, 15), number: "TEST-ANN-002",
       lines: [
-        { name: "部品交換", quantity: 2, unit: "個", unit_price: 20000, cost_unit_price: 10000, tax_rate: "standard" },
+        { name: "部品交換", quantity: 2, unit: "個", unit_price: 20000, cost_unit_price: 10000, tax_rate: "standard" }
       ]
     )
 
@@ -115,7 +115,7 @@ class AnnualReportPdfTest < ActiveSupport::TestCase
     invoice = create_invoice(
       issue_date: Date.new(2026, 4, 10), number: "TEST-ANN-NC1",
       lines: [
-        { name: "定期保守作業", quantity: 1, unit: "式", unit_price: 10000, cost_unit_price: 4000, tax_rate: "standard" },
+        { name: "定期保守作業", quantity: 1, unit: "式", unit_price: 10000, cost_unit_price: 4000, tax_rate: "standard" }
       ]
     )
 
@@ -131,7 +131,7 @@ class AnnualReportPdfTest < ActiveSupport::TestCase
     invoice = create_invoice(
       issue_date: Date.new(2026, 4, 10), number: "TEST-ANN-DC1",
       lines: [
-        { name: "定期保守作業", quantity: 1, unit: "式", unit_price: 10000, cost_unit_price: 4000, tax_rate: "standard" },
+        { name: "定期保守作業", quantity: 1, unit: "式", unit_price: 10000, cost_unit_price: 4000, tax_rate: "standard" }
       ]
     )
 

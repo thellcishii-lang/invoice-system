@@ -104,7 +104,7 @@ class AnnualReportPdf
     rows = [
       [ "請求額合計", yen(@year_billed) ],
       [ "入金済み合計", yen(@year_received) ],
-      [ "未入金残高", yen(@year_unpaid) ],
+      [ "未入金残高", yen(@year_unpaid) ]
     ]
     if @include_cost
       rows << [ "原価合計", yen(@year_cost) ]
@@ -192,9 +192,9 @@ class AnnualReportPdf
           yen(document.total),
           yen(document.received_amount),
           yen([ document.balance, 0 ].max),
-          status_label(document),
+          status_label(document)
         ],
-        *line_rows(document),
+        *line_rows(document)
       ]
     end
     @pdf.table([ header ] + body, header: true, column_widths: INVOICE_COLUMN_WIDTHS,

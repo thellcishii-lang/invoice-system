@@ -1,5 +1,4 @@
 class Tenant < ApplicationRecord
-
   # 端数処理: floor=切り捨て / round=四捨五入 / ceil=切り上げ
   enum :tax_rounding, { floor: "floor", round: "round", ceil: "ceil" }, validate: true
   # 税表示: exclusive=税抜 / inclusive=税込

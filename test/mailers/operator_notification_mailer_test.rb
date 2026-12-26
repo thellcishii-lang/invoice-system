@@ -57,24 +57,24 @@ assert_match(/\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} JST/, body)
 end
 
 test "notify helpers enqueue the mail instead of sending immediately" do
-assert_enqueued_email_with OperatorNotificationMailer,:signup_received,
-args: [ { application_id: @application.id}] do
+assert_enqueued_email_with OperatorNotificationMailer, :signup_received,
+args: [ { application_id: @application.id } ] do
 OperatorNotificationMailer.notify_signup_received(@application)
 end
 
-assert_enqueued_email_with OperatorNotificationMailer,:payment_completed,
-args: [ { application_id: @application.id, amount_total: 27_500}] do
+assert_enqueued_email_with OperatorNotificationMailer, :payment_completed,
+args: [ { application_id: @application.id, amount_total: 27_500 } ] do
 OperatorNotificationMailer.notify_payment_completed(@application, amount_total: 27_500)
 end
 end
 
 test "notify helpers never raise, so signup and payment flows are not broken" do
 original = OperatorNotificationMailer.method(:signup_received)
-OperatorNotificationMailer.define_singleton_method(:signup_received) { |**_args| raise "boom"}
+OperatorNotificationMailer.define_singleton_method(:signup_received) { |**_args| raise "boom" }
 begin
-assert_nothing_raised { OperatorNotificationMailer.notify_signup_received(@application)}
+assert_nothing_raised { OperatorNotificationMailer.notify_signup_received(@application) }
 ensure
-OperatorNotificationMailer.define_singleton_method(:signup_received) { |**args| original.call(**args)}
+OperatorNotificationMailer.define_singleton_method(:signup_received) { |**args| original.call(**args) }
 end
 end
 end

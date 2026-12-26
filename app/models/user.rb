@@ -21,5 +21,4 @@ class User < ApplicationRecord
   def self.find_by_password_setup_token(token)
     find_signed(token, purpose: PASSWORD_SETUP_PURPOSE)
   end
-
 end

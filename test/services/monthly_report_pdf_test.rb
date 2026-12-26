@@ -95,13 +95,13 @@ class MonthlyReportPdfTest < ActiveSupport::TestCase
       issue_date: Date.new(2026, 11, 10), number: "TEST-RPT-L1",
       lines: [
         { name: "定期保守作業", quantity: 1, unit: "式", unit_price: 10000, tax_rate: "standard" },
-        { name: "【11月分】", text_only: true },
+        { name: "【11月分】", text_only: true }
       ]
     )
     second = create_invoice_with_lines(
       issue_date: Date.new(2026, 11, 15), number: "TEST-RPT-L2",
       lines: [
-        { name: "部品交換", quantity: 2, unit: "個", unit_price: 20000, tax_rate: "standard" },
+        { name: "部品交換", quantity: 2, unit: "個", unit_price: 20000, tax_rate: "standard" }
       ]
     )
 

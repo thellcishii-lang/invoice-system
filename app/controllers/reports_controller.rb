@@ -78,7 +78,7 @@ class ReportsController < ApplicationController
         received: month_invoices.sum(&:received_amount),
         unpaid: month_invoices.sum { |document| [ document.balance, 0 ].max },
         cost: month_invoices.sum(&:cost_total),
-        gross_profit: month_invoices.sum(&:gross_profit),
+        gross_profit: month_invoices.sum(&:gross_profit)
       }
     end
 

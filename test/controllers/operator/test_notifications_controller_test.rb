@@ -9,7 +9,7 @@ ActionMailer::Base.deliveries.clear
 end
 
 def sign_in_operator
-post operator_session_path, params: { email: "op@example.co.jp", password: "password123"}
+post operator_session_path, params: { email: "op@example.co.jp", password: "password123" }
 end
 
 test "test notification requires operator login and sends nothing" do
@@ -33,18 +33,18 @@ end
 test "dashboard shows the test notification button" do
 sign_in_operator
 get operator_root_path
-assert_response:success
+assert_response :success
 assert_includes response.body, "テスト通知メールを送信"
 end
 
 test "delivery failure is shown on screen instead of raising" do
 sign_in_operator
 original = OperatorNotificationMailer.method(:test_notification)
-OperatorNotificationMailer.define_singleton_method(:test_notification) { raise "smtp boom"}
+OperatorNotificationMailer.define_singleton_method(:test_notification) { raise "smtp boom" }
 begin
 post operator_test_notification_path
 ensure
-OperatorNotificationMailer.define_singleton_method(:test_notification) { original.call}
+OperatorNotificationMailer.define_singleton_method(:test_notification) { original.call }
 end
 assert_redirected_to operator_root_path
 assert_match "送信に失敗しました", flash[:alert]

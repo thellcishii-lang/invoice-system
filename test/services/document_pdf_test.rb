@@ -16,7 +16,7 @@ class DocumentPdfTest < ActiveSupport::TestCase
     [ "社員研修費", 20, "名", 15000 ], [ "名刺印刷", 20, "箱", 2500 ],
     [ "封筒印刷", 10, "箱", 3800 ], [ "パンフレット制作", 1, "式", 180000 ],
     [ "ホームページ更新費", 1, "式", 95000 ], [ "保守サポート料", 12, "月", 20000 ],
-    [ "消耗品セット", 5, "式", 9800 ], [ "清掃費", 12, "回", 18000 ],
+    [ "消耗品セット", 5, "式", 9800 ], [ "清掃費", 12, "回", 18000 ]
   ].freeze
 
   # PDF のページ数（Prawn が出す /Type /Page を数える）
@@ -179,5 +179,4 @@ class DocumentPdfTest < ActiveSupport::TestCase
     plain = pdf_page_text(DocumentPdf.new(document).render, 1)
     assert_includes plain, client.address
   end
-
 end

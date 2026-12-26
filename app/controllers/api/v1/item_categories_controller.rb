@@ -15,7 +15,7 @@ class Api::V1::ItemCategoriesController < Api::BaseController
     failed = []
 
     entries.each_with_index do |entry, index|
-      attrs = entry.permit(:name, children: [:name]).to_h.symbolize_keys
+      attrs = entry.permit(:name, children: [ :name ]).to_h.symbolize_keys
       children_attrs = Array(attrs.delete(:children)).map { |c| c.to_h.symbolize_keys }
 
       root = current_tenant.item_categories.build(name: attrs[:name])

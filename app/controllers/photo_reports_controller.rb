@@ -54,9 +54,9 @@ class PhotoReportsController < ApplicationController
 
     report = if params[:report_id].present?
                document.photo_reports.find(params[:report_id])
-             else
+    else
                document.photo_reports.create!(tenant: Current.tenant)
-             end
+    end
     report.replace_media!(media)
     redirect_to edit_photo_report_path(report), notice: "報告書に#{media.size}件の写真・動画を入れました。"
   end

@@ -99,13 +99,13 @@ class MonthlyReportPdf
     rows = [
       [ "請求額合計", yen(@month_billed) ],
       [ "入金済み合計", yen(@month_received) ],
-      [ "未入金残高", yen(@month_unpaid) ],
+      [ "未入金残高", yen(@month_unpaid) ]
     ]
     # 原価計算は出すか出さないか選べる（include_cost: false なら原価合計・粗利を出さない）
     if @include_cost
       rows += [
         [ "原価合計", yen(@month_cost) ],
-        [ "粗利", yen(@month_gross_profit) ],
+        [ "粗利", yen(@month_gross_profit) ]
       ]
     end
     @pdf.table(rows, column_widths: { 0 => 120, 1 => 150 }, cell_style: { size: 11, padding: [ 4, 6, 4, 0 ], borders: [ :bottom ], border_color: "DDDDDD" }) do
@@ -178,9 +178,9 @@ class MonthlyReportPdf
           yen(document.total),
           yen(document.received_amount),
           yen([ document.balance, 0 ].max),
-          status_label(document),
+          status_label(document)
         ],
-        *line_rows(document),
+        *line_rows(document)
       ]
     end
     @pdf.table([ header ] + body, header: true, column_widths: INVOICE_COLUMN_WIDTHS,
