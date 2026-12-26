@@ -115,6 +115,33 @@ class SignupsControllerTest < ActionDispatch::IntegrationTest
     assert_match "お申し込みを受け付けました", response.body
   end
 
+  test "signup and login pages carry the GTM container" do
+    get new_signup_path
+    assert_match "GTM-M64FMGJW", response.body
+    assert_match "gtm.start", response.body
+
+    get new_session_path
+    assert_match "GTM-M64FMGJW", response.body
+  end
+
+  test "complete fires sign_up once after a checkout was started" do
+    get complete_signups_path
+    assert_no_match(/event: 'sign_up'/, response.body)
+
+    ENV["STRIPE_SECRET_KEY"] = "sk_test_dummy"
+    ENV["STRIPE_PRICE_ID"] = "price_dummy"
+    fake_session = Struct.new(:id, :url).new("cs_test_signup", "https://checkout.stripe.com/pay/cs_test_signup")
+    with_stubbed_checkout(fake_session) do
+      post signups_path, params: @params
+    end
+
+    get complete_signups_path
+    assert_match(/event: 'sign_up'/, response.body)
+
+    get complete_signups_path
+    assert_no_match(/event: 'sign_up'/, response.body)
+  end
+
   private
     # StripeClient.create_checkout_session を差し替えて実行する（実APIは呼ばない）
     def with_stubbed_checkout(fake_session)

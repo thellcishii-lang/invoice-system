@@ -1,8 +1,11 @@
-<%# Stripe Checkout完了後の到達点。課金開始の計測イベント（GTM側でGA4へ対応付けが必要）。 %>
+<%# Stripe Checkout完了後の到達点。課金開始の計測イベント（GTM側でGA4へ対応付けが必要）。
+    決済を開始したセッションで1回だけ出す（再読み込み・直接アクセスでは出さない）。 %>
+<% if @track_sign_up %>
 <script>
   window.dataLayer = window.dataLayer || [];
   window.dataLayer.push({ event: 'sign_up', method: 'invoice-system' });
 </script>
+<% end %>
 <div class="mx-auto md:w-2/3 w-full">
   <h1 class="font-bold text-4xl">お申し込みを受け付けました</h1>
 

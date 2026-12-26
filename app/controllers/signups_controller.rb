@@ -54,6 +54,9 @@ class SignupsController < ApplicationController
       cancel_url: new_signup_url(edition: @application.edition)
     )
     @application.update!(stripe_checkout_session_id: checkout_session.id)
+    # 完了画面で sign_up を1回だけ出すための印（代理店管理システムと同じ形）。
+    # これが無いと完了URLの再読み込み・直接アクセスでも計測されてしまう。
+    session["signup_checkout_started"] = true
     # 運営者へ申込受付を通知する（失敗しても申込フローは止めない）。
     OperatorNotificationMailer.notify_signup_received(@application)
     redirect_to checkout_session.url, allow_other_host: true
@@ -62,6 +65,7 @@ class SignupsController < ApplicationController
   end
 
   def complete
+    @track_sign_up = session.delete("signup_checkout_started") == true
   end
 
   private
