@@ -1,0 +1,13 @@
+見積・請求書システムLPから問い合わせが届きました。
+
+お名前：<%= @inquiry.name %> 様
+会社名：<%= @inquiry.company.presence || "（未入力）" %>
+メールアドレス：<%= @inquiry.email %>
+送信元ページ：<%= @inquiry.source.presence || "（不明）" %>
+日時：<%= @inquiry.created_at.in_time_zone("Tokyo").strftime("%Y-%m-%d %H:%M:%S") %> JST
+
+----- 問い合わせ内容 -----
+<%= @inquiry.message %>
+--------------------------
+
+このメールに返信すると、問い合わせ者へ直接届きます。

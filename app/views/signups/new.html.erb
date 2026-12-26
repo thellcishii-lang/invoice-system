@@ -10,6 +10,12 @@
     料金：月額 <%= number_with_delimiter(@application.price_tax_excluded) %>円（税別）／年額 <%= number_with_delimiter(SignupApplication::YEARLY_PRICE_TAX_EXCLUDED) %>円（税別）・初期費用0円・最低契約期間はありません。
   </p>
 
+  <% if @application.construction? %>
+    <p class="text-gray-700 mt-2">
+      現場写真オプション（月額2,500円・税別、付けると月額5,000円・税別）は、この申込みでは選べません。ご利用開始後に追加できますので、ご希望の場合はお問い合わせください。
+    </p>
+  <% end %>
+
   <% unless @stripe_configured %>
     <p class="py-2 px-3 bg-yellow-50 mt-5 text-yellow-700 font-medium rounded-lg">
       現在、準備中のためお申し込みを受け付けておりません。

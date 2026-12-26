@@ -23,6 +23,9 @@ Rails.application.routes.draw do
     end
   end
   post "stripe/webhooks", to: "stripe_webhooks#create"
+  # LPの問い合わせモーダルからの受付（別ドメインのためCORSプリフライト付き）
+  post "inquiries", to: "inquiries#create"
+  match "inquiries", to: "inquiries#preflight", via: :options
   get "password_setup/:token", to: "password_setups#edit", as: :password_setup
   patch "password_setup/:token", to: "password_setups#update"
 

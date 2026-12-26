@@ -11,6 +11,8 @@ module Operator
       @billable_tenants = @tenants.reject(&:internal?)
       @applications_by_tenant = SignupApplication.where.not(tenant_id: nil).index_by(&:tenant_id)
       @pending_applications = SignupApplication.where(status: "pending").order(created_at: :desc)
+      @recent_inquiries = Inquiry.order(created_at: :desc).limit(20)
+      @unnotified_inquiries_count = Inquiry.unnotified.count
 
       @active_count = @billable_tenants.count { |t| display_status(t) == :active }
       @suspended_count = @billable_tenants.count { |t| display_status(t) == :suspended }

@@ -58,6 +58,38 @@
   <p style="color:#94a3b8; font-size:14px;">一般版のテナントはまだありません。</p>
 <% end %>
 
+<h2 style="font-size:16px; margin-top:28px;">LP問い合わせ（直近20件）
+  <% if @unnotified_inquiries_count.positive? %>
+    <span style="color:#b91c1c; font-size:13px;">⚠ 運営通知メール未送信 <%= @unnotified_inquiries_count %>件（メール経路を確認してください）</span>
+  <% end %>
+</h2>
+<% if @recent_inquiries.any? %>
+  <table>
+    <thead><tr><th>受付日</th><th>お名前 / 会社名</th><th>メール</th><th>内容</th><th>送信元</th><th>通知</th></tr></thead>
+    <tbody>
+      <% @recent_inquiries.each do |inquiry| %>
+        <tr>
+          <td><%= inquiry.created_at.strftime("%Y/%m/%d %H:%M") %></td>
+          <td><%= inquiry.name %><% if inquiry.company.present? %><br><span style="color:#64748b;"><%= inquiry.company %></span><% end %></td>
+          <td><%= inquiry.email %></td>
+          <td style="white-space:pre-wrap; max-width:420px;"><%= inquiry.message %></td>
+          <td><%= inquiry.source %></td>
+          <td>
+            <% if inquiry.notified_at %>
+              送信済
+            <% else %>
+              <span style="color:#b91c1c;">未送信</span>
+              <% if inquiry.mail_error.present? %><br><span style="color:#64748b; font-size:12px;"><%= inquiry.mail_error %></span><% end %>
+            <% end %>
+          </td>
+        </tr>
+      <% end %>
+    </tbody>
+  </table>
+<% else %>
+  <p style="color:#94a3b8; font-size:14px;">問い合わせはまだありません。</p>
+<% end %>
+
 <% if @pending_applications.any? %>
   <h2 style="font-size:16px; margin-top:28px;">決済未完了の申込（見込み）</h2>
   <table>
