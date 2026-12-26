@@ -39,13 +39,15 @@
   fab.textContent = '問い合わせする';
   document.body.appendChild(fab);
 
+  var productName = location.pathname.indexOf('/html-mail/') === 0 ? 'HTMLメール' : '見積・請求書システム';
+
   var overlay = document.createElement('div');
   overlay.className = 'inq-overlay';
   overlay.innerHTML =
     '<div class="inq-modal" role="dialog" aria-modal="true" aria-label="お問い合わせ">' +
       '<div class="inq-form-wrap">' +
         '<h2>お問い合わせ</h2>' +
-        '<p class="inq-lead">見積・請求書システムについてのご質問・ご相談はこちらから。担当より折り返しご連絡いたします。</p>' +
+        '<p class="inq-lead">' + productName + 'についてのご質問・ご相談はこちらから。担当より折り返しご連絡いたします。</p>' +
         '<div class="inq-error" role="alert"></div>' +
         '<div class="inq-field"><label for="inq-name">お名前（必須）</label><input id="inq-name" type="text" autocomplete="name" maxlength="100"></div>' +
         '<div class="inq-field"><label for="inq-company">会社名（屋号でも可）</label><input id="inq-company" type="text" autocomplete="organization" maxlength="200"></div>' +
