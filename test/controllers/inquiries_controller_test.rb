@@ -42,6 +42,14 @@ class InquiriesControllerTest < ActionDispatch::IntegrationTest
     assert_response :ok
   end
 
+  test "CORSプリフライトに応答する" do
+    process :options, inquiries_path,
+            headers: { "Origin" => "https://invoice-system-lp.onrender.com",
+                       "Access-Control-Request-Method" => "POST" }
+    assert_response :ok
+    assert_equal "https://invoice-system-lp.onrender.com", response.headers["Access-Control-Allow-Origin"]
+  end
+
   test "許可外オリジンにはCORSヘッダーを付けない" do
     post inquiries_path,
          params: { name: "山田太郎", email: "yamada@example.com", message: "質問です" },

@@ -10,4 +10,8 @@ class Inquiry < ApplicationRecord
   scope :unnotified, -> { where(notified_at: nil) }
 
   normalizes :email, with: ->(e) { e.strip.downcase }
+
+  def self.human_attribute_name(attribute, options = {})
+    { "name" => "お名前", "company" => "会社名", "email" => "メールアドレス", "message" => "お問い合わせ内容" }[attribute.to_s] || super
+  end
 end

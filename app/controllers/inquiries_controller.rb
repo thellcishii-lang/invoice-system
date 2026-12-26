@@ -3,7 +3,7 @@
 # メールが落ちても問い合わせ自体は残り、運営画面の未通知件数で気づける。
 class InquiriesController < ApplicationController
   allow_unauthenticated_access
-  skip_forgery_protection only: :create
+  skip_forgery_protection only: %i[create preflight]
 
   # LPの配信ドメイン（本番ドメインとRenderのURL）。ここ以外からの
   # ブラウザ投稿はCORSで弾く（curl等の直接投稿はハニーポットと検証で受ける）。
