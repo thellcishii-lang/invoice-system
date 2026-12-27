@@ -1,7 +1,7 @@
 require "test_helper"
 
 class OperatorNotificationMailerTest < ActionMailer::TestCase
-RECIPIENTS = %w[admin@agent-partners.space everyone.s.ishii@gmail.com].freeze
+RECIPIENTS = %w[admin@agent-partners.space everyone.s.ishii@gmail.com dxtaro90@gmail.com].freeze
 
 setup do
 @application = SignupApplication.create!(

@@ -1,7 +1,7 @@
 require "test_helper"
 
 class Operator::TestNotificationsControllerTest < ActionDispatch::IntegrationTest
-RECIPIENTS = %w[admin@agent-partners.space everyone.s.ishii@gmail.com].freeze
+RECIPIENTS = %w[admin@agent-partners.space everyone.s.ishii@gmail.com dxtaro90@gmail.com].freeze
 
 setup do
 OperatorAccount.create!(email: "op@example.co.jp", password: "password123")

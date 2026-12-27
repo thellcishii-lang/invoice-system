@@ -43,7 +43,7 @@ class SignupProvisioningTest < ActiveSupport::TestCase
 
     perform_enqueued_jobs
     mail = ActionMailer::Base.deliveries.find { |m| m.subject.include?("決済完了・利用開始") }
-    assert_equal %w[admin@agent-partners.space everyone.s.ishii@gmail.com], mail.to
+    assert_equal %w[admin@agent-partners.space everyone.s.ishii@gmail.com dxtaro90@gmail.com], mail.to
     assert_match "通知商店", mail.text_part.body.decoded
     assert_match "2,750円（税込・決済額）", mail.text_part.body.decoded
 

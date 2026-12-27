@@ -1,9 +1,9 @@
 # 運営者向けの申込通知メール。申込受付（Stripe Checkout へ進んだ時点）と
 # 決済完了・利用開始（テナント発行時点）の2回、サイトのメールと
-# 運営者の個人メール（Gmail）の両方へ送る。
+# 運営者の個人メール（Gmail）と dxtaro90@gmail.com（2026-12-27 ユーザー指示）へ送る。
 # 送信は ApplicationMailer の既定（Zoho SMTP、送信元は INFOMAIL_USER）。
 class OperatorNotificationMailer < ApplicationMailer
-RECIPIENTS = %w[admin@agent-partners.space everyone.s.ishii@gmail.com].freeze
+RECIPIENTS = %w[admin@agent-partners.space everyone.s.ishii@gmail.com dxtaro90@gmail.com].freeze
 
 def signup_received(application_id:)
 setup(application_id: application_id, event_label: "申し込み受付")

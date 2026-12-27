@@ -101,7 +101,7 @@ class SignupsControllerTest < ActionDispatch::IntegrationTest
 
     perform_enqueued_jobs
     mail = ActionMailer::Base.deliveries.last
-    assert_equal %w[admin@agent-partners.space everyone.s.ishii@gmail.com], mail.to
+    assert_equal %w[admin@agent-partners.space everyone.s.ishii@gmail.com dxtaro90@gmail.com], mail.to
     assert_match "申し込み受付", mail.subject
     assert_match "申込テスト株式会社", mail.text_part.body.decoded
     assert_match "apply@example.co.jp", mail.text_part.body.decoded
